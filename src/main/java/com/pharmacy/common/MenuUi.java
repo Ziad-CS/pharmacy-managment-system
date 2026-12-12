@@ -4,6 +4,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
 public abstract class MenuUi extends JPanel {
-  public abstract void refreshData();
+//  public abstract void refreshData();
 
 }
