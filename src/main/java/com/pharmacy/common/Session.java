@@ -12,7 +12,8 @@ public class Session {
   public static UserModel getCurrentUser() { return current; }
 
   public static void requireRole(Role r) {
-//    if (current == null || current.getRole() != r)
+    if (current == null || current.getRole() != r)
       throw new SecurityException("Access denied");
   }
+  
 }

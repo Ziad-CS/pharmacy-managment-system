@@ -3,7 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package com.pharmacy.common;
-import com.pharmacy.user.User;
+import com.pharmacy.user.UserModel;
 import com.pharmacy.user.UserService;
 import javax.swing.JOptionPane;
 
@@ -14,13 +14,14 @@ import javax.swing.JOptionPane;
 public class LoginUi extends javax.swing.JFrame {
   
   private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(LoginUi.class.getName());
-
+  private UserService userService = new UserService();
   /**
    * Creates new form LoginUi
    */
   public LoginUi() {
     initComponents();
     this.setLocationRelativeTo(null);
+    getRootPane().setDefaultButton(login);
   }
 
   /**
@@ -135,15 +136,45 @@ public class LoginUi extends javax.swing.JFrame {
   }// </editor-fold>//GEN-END:initComponents
 
   private void usernameActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_usernameActionPerformed
-    // TODO add your handling code here:
+    pass.requestFocus();
   }//GEN-LAST:event_usernameActionPerformed
 
   private void loginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_loginActionPerformed
-    // TODO add your handling code here:
+    String name = username.getText().trim();
+    String password = new String(pass.getPassword());
+
+    if (name.isEmpty()) {
+        JOptionPane.showMessageDialog(this, "Please enter your username");
+        username.requestFocus();
+        return;
+    }
+
+    if (password.isEmpty()) {
+        JOptionPane.showMessageDialog(this, "Please enter your password");
+        pass.requestFocus();
+        return;
+    }
+
+    UserModel user = userService.login(name, password);
+
+    if (user == null) {
+        JOptionPane.showMessageDialog(this, "Wrong username or password");
+        pass.setText("");
+        pass.requestFocus();
+        return;
+    }
+
+    Session.login(user);
+    new MainUi().setVisible(true);
+    this.dispose();
   }//GEN-LAST:event_loginActionPerformed
 
   private void exitActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_exitActionPerformed
-    // TODO add your handling code here:
+    int choice = JOptionPane.showConfirmDialog(this, "Are you sure you want to exit?",
+            "Exit", JOptionPane.YES_NO_OPTION);
+    if (choice == JOptionPane.YES_OPTION) {
+      System.exit(0);
+    }
   }//GEN-LAST:event_exitActionPerformed
 
   private void showActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_showActionPerformed
