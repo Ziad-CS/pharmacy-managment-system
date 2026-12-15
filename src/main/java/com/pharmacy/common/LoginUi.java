@@ -3,6 +3,9 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package com.pharmacy.common;
+import com.pharmacy.user.UserModel;
+import com.pharmacy.user.UserService;
+import javax.swing.JOptionPane;
 
 /**
  *
@@ -11,12 +14,14 @@ package com.pharmacy.common;
 public class LoginUi extends javax.swing.JFrame {
   
   private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(LoginUi.class.getName());
-
+  private UserService userService = new UserService();
   /**
    * Creates new form LoginUi
    */
   public LoginUi() {
     initComponents();
+    this.setLocationRelativeTo(null);
+    getRootPane().setDefaultButton(login);
   }
 
   /**
@@ -28,21 +33,158 @@ public class LoginUi extends javax.swing.JFrame {
   // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
   private void initComponents() {
 
+    jPanel1 = new javax.swing.JPanel();
+    jLabel1 = new javax.swing.JLabel();
+    jLabel2 = new javax.swing.JLabel();
+    jLabel3 = new javax.swing.JLabel();
+    username = new javax.swing.JTextField();
+    login = new javax.swing.JButton();
+    exit = new javax.swing.JButton();
+    pass = new javax.swing.JPasswordField();
+    show = new javax.swing.JCheckBox();
+
     setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+    setBackground(new java.awt.Color(51, 153, 255));
+
+    jPanel1.setBackground(new java.awt.Color(102, 204, 255));
+
+    jLabel1.setFont(new java.awt.Font("Helvetica Neue", 1, 36)); // NOI18N
+    jLabel1.setText("Welcome Back");
+
+    jLabel2.setFont(new java.awt.Font("Helvetica Neue", 0, 14)); // NOI18N
+    jLabel2.setText("Username");
+
+    jLabel3.setFont(new java.awt.Font("Helvetica Neue", 0, 14)); // NOI18N
+    jLabel3.setText("Password");
+
+    username.addActionListener(this::usernameActionPerformed);
+
+    login.setFont(new java.awt.Font("Helvetica Neue", 1, 18)); // NOI18N
+    login.setText("Login");
+    login.addActionListener(this::loginActionPerformed);
+
+    exit.setFont(new java.awt.Font("Helvetica Neue", 1, 18)); // NOI18N
+    exit.setText("Exit");
+    exit.addActionListener(this::exitActionPerformed);
+
+    show.setText("Show Password");
+    show.addActionListener(this::showActionPerformed);
+
+    javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
+    jPanel1.setLayout(jPanel1Layout);
+    jPanel1Layout.setHorizontalGroup(
+      jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+      .addGroup(jPanel1Layout.createSequentialGroup()
+        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+          .addGroup(jPanel1Layout.createSequentialGroup()
+            .addGap(60, 60, 60)
+            .addComponent(jLabel2)
+            .addGap(34, 34, 34)
+            .addComponent(username, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE))
+          .addGroup(jPanel1Layout.createSequentialGroup()
+            .addGap(88, 88, 88)
+            .addComponent(jLabel1))
+          .addGroup(jPanel1Layout.createSequentialGroup()
+            .addGap(60, 60, 60)
+            .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+              .addComponent(show)
+              .addGroup(jPanel1Layout.createSequentialGroup()
+                .addComponent(jLabel3)
+                .addGap(37, 37, 37)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                  .addGroup(jPanel1Layout.createSequentialGroup()
+                    .addComponent(exit)
+                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(login))
+                  .addComponent(pass, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE))))))
+        .addGap(71, 71, 71))
+    );
+    jPanel1Layout.setVerticalGroup(
+      jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+      .addGroup(jPanel1Layout.createSequentialGroup()
+        .addContainerGap()
+        .addComponent(jLabel1)
+        .addGap(37, 37, 37)
+        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+          .addComponent(jLabel2)
+          .addComponent(username, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+        .addGap(39, 39, 39)
+        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+          .addComponent(pass, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+          .addComponent(jLabel3))
+        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+        .addComponent(show)
+        .addGap(10, 10, 10)
+        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+          .addComponent(exit)
+          .addComponent(login)))
+    );
 
     javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
     getContentPane().setLayout(layout);
     layout.setHorizontalGroup(
       layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-      .addGap(0, 400, Short.MAX_VALUE)
+      .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
     );
     layout.setVerticalGroup(
       layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-      .addGap(0, 300, Short.MAX_VALUE)
+      .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
     );
 
     pack();
+    setLocationRelativeTo(null);
   }// </editor-fold>//GEN-END:initComponents
+
+  private void usernameActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_usernameActionPerformed
+    pass.requestFocus();
+  }//GEN-LAST:event_usernameActionPerformed
+
+  private void loginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_loginActionPerformed
+    String name = username.getText().trim();
+    String password = new String(pass.getPassword());
+
+    if (name.isEmpty()) {
+        JOptionPane.showMessageDialog(this, "Please enter your username");
+        username.requestFocus();
+        return;
+    }
+
+    if (password.isEmpty()) {
+        JOptionPane.showMessageDialog(this, "Please enter your password");
+        pass.requestFocus();
+        return;
+    }
+
+    UserModel user = userService.login(name, password);
+
+    if (user == null) {
+        JOptionPane.showMessageDialog(this, "Wrong username or password");
+        pass.setText("");
+        pass.requestFocus();
+        return;
+    }
+
+    Session.login(user);
+    new MainUi().setVisible(true);
+    this.dispose();
+  }//GEN-LAST:event_loginActionPerformed
+
+  private void exitActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_exitActionPerformed
+    int choice = JOptionPane.showConfirmDialog(this, "Are you sure you want to exit?",
+            "Exit", JOptionPane.YES_NO_OPTION);
+    if (choice == JOptionPane.YES_OPTION) {
+      System.exit(0);
+    }
+  }//GEN-LAST:event_exitActionPerformed
+
+  private void showActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_showActionPerformed
+    if (show.isSelected()){
+      pass.setEchoChar((char) 0) ;
+    }
+    else {
+      pass. setEchoChar('\u2022');
+    }
+  }//GEN-LAST:event_showActionPerformed
 
   /**
    * @param args the command line arguments
@@ -70,5 +212,14 @@ public class LoginUi extends javax.swing.JFrame {
   }
 
   // Variables declaration - do not modify//GEN-BEGIN:variables
+  private javax.swing.JButton exit;
+  private javax.swing.JLabel jLabel1;
+  private javax.swing.JLabel jLabel2;
+  private javax.swing.JLabel jLabel3;
+  private javax.swing.JPanel jPanel1;
+  private javax.swing.JButton login;
+  private javax.swing.JPasswordField pass;
+  private javax.swing.JCheckBox show;
+  private javax.swing.JTextField username;
   // End of variables declaration//GEN-END:variables
 }
