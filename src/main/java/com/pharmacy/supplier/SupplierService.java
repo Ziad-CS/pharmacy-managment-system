@@ -17,7 +17,10 @@ public class SupplierService {
             new FileRepository(DataFile.SUPPLIER);
 
 
-    // Convert SupplierModel to a String record
+    // New record format:
+    // id|name|contactPerson|phone|email|address|medicineCodes
+
+    // Convert SupplierModel to String
     private String toRecord(SupplierModel supplier) {
 
         String medicineCodes = String.join(
@@ -27,16 +30,18 @@ public class SupplierService {
                 )
         );
 
-        return supplier.getId() + "|"
-                + supplier.getSupplierName() + "|"
-                + supplier.getPhoneNumber() + "|"
-                + supplier.getEmail() + "|"
-                + supplier.getAddress() + "|"
+        return safeText(supplier.getId()) + "|"
+                + safeText(supplier.getSupplierName()) + "|"
+                + safeText(supplier.getContactPerson()) + "|"
+                + safeText(supplier.getPhoneNumber()) + "|"
+                + safeText(supplier.getEmail()) + "|"
+                + safeText(supplier.getAddress()) + "|"
                 + medicineCodes;
     }
 
 
-    // Convert a String record to SupplierModel
+    // Convert String record to SupplierModel
+    // Supports both old and new record formats
     private SupplierModel toSupplier(String record) {
 
         if (record == null || record.isBlank()) {
@@ -45,18 +50,35 @@ public class SupplierService {
 
         String[] data = record.split("\\|", -1);
 
-        if (data.length != 6 || data[0].isBlank()) {
-            return null;
+        // New format: 7 fields
+        if (data.length == 7 && !data[0].isBlank()) {
+
+            return new SupplierModel(
+                    data[0],
+                    data[1],
+                    data[2],
+                    data[3],
+                    data[4],
+                    data[5],
+                    parseMedicineCodes(data[6])
+            );
         }
 
-        return new SupplierModel(
-                data[0],
-                data[1],
-                data[2],
-                data[3],
-                data[4],
-                parseMedicineCodes(data[5])
-        );
+        // Old format: 6 fields
+        if (data.length == 6 && !data[0].isBlank()) {
+
+            return new SupplierModel(
+                    data[0],
+                    data[1],
+                    "",
+                    data[2],
+                    data[3],
+                    data[4],
+                    parseMedicineCodes(data[5])
+            );
+        }
+
+        return null;
     }
 
 
@@ -64,7 +86,6 @@ public class SupplierService {
     public List<SupplierModel> getAll() {
 
         List<SupplierModel> suppliers = new ArrayList<>();
-
         List<String> records = repo.findAll();
 
         if (records == null) {
@@ -93,39 +114,35 @@ public class SupplierService {
             return null;
         }
 
-        String record = repo.findById(id.trim());
-
-        return toSupplier(record);
+        return toSupplier(repo.findById(id.trim()));
     }
 
 
     // Add a new supplier
     public boolean add(SupplierModel supplier) {
 
-        // 1. Validate supplier data
         if (isInvalidSupplier(supplier)) {
             return false;
         }
 
-        // 2. Generate a new ID
+        // Generate a new ID
         String newId = nextId();
 
         if (newId == null) {
             return false;
         }
 
-        // 3. Create a normalized supplier
+        // Create normalized supplier
         SupplierModel newSupplier = normalizeSupplier(supplier);
-
         newSupplier.setId(newId);
 
-        // 4. Convert supplier to String
+        // Convert to String
         String record = toRecord(newSupplier);
 
-        // 5. Save supplier
+        // Save
         repo.save(record);
 
-        // 6. Verify that supplier was saved
+        // Verify saving
         boolean saved = record.equals(repo.findById(newId));
 
         if (saved) {
@@ -139,7 +156,6 @@ public class SupplierService {
     // Update an existing supplier
     public boolean update(SupplierModel supplier) {
 
-        // 1. Validate supplier data
         if (isInvalidSupplier(supplier)
                 || supplier.getId() == null
                 || supplier.getId().isBlank()
@@ -150,24 +166,18 @@ public class SupplierService {
 
         String supplierId = supplier.getId().trim();
 
-        // 2. Check if supplier exists
+        // Make sure supplier exists
         if (findById(supplierId) == null) {
             return false;
         }
 
-        // 3. Create normalized supplier
-        SupplierModel updatedSupplier =
-                normalizeSupplier(supplier);
-
+        SupplierModel updatedSupplier = normalizeSupplier(supplier);
         updatedSupplier.setId(supplierId);
 
-        // 4. Convert supplier to String
         String newRecord = toRecord(updatedSupplier);
 
-        // 5. Update supplier in repository
         boolean updated = repo.update(supplierId, newRecord);
 
-        // 6. Verify update
         return updated && newRecord.equals(
                 repo.findById(supplierId)
         );
@@ -177,7 +187,6 @@ public class SupplierService {
     // Delete a supplier
     public boolean delete(String id) {
 
-        // 1. Validate ID
         if (id == null || id.isBlank()
                 || hasRecordSeparator(id)) {
 
@@ -186,15 +195,13 @@ public class SupplierService {
 
         String supplierId = id.trim();
 
-        // 2. Check if supplier exists
+        // Make sure supplier exists
         if (findById(supplierId) == null) {
             return false;
         }
 
-        // 3. Delete supplier
         boolean deleted = repo.delete(supplierId);
 
-        // 4. Verify deletion
         return deleted && repo.findById(supplierId) == null;
     }
 
@@ -212,42 +219,26 @@ public class SupplierService {
 
         for (SupplierModel supplier : getAll()) {
 
-            boolean matchesName = containsIgnoreCase(
-                    supplier.getSupplierName(), keyword
-            );
+            boolean matches =
+                    containsIgnoreCase(supplier.getId(), keyword)
+                            || containsIgnoreCase(supplier.getSupplierName(), keyword)
+                            || containsIgnoreCase(supplier.getContactPerson(), keyword)
+                            || containsIgnoreCase(supplier.getPhoneNumber(), keyword)
+                            || containsIgnoreCase(supplier.getEmail(), keyword)
+                            || containsIgnoreCase(supplier.getAddress(), keyword);
 
-            boolean matchesPhone = containsIgnoreCase(
-                    supplier.getPhoneNumber(), keyword
-            );
+            if (!matches) {
 
-            boolean matchesEmail = containsIgnoreCase(
-                    supplier.getEmail(), keyword
-            );
+                for (String code : supplier.getSuppliedMedicineCodes()) {
 
-            boolean matchesAddress = containsIgnoreCase(
-                    supplier.getAddress(), keyword
-            );
-
-            boolean matchesId =
-                    supplier.getId() != null
-                            && supplier.getId()
-                            .toLowerCase(Locale.ROOT)
-                            .contains(keyword);
-
-            boolean matchesMedicine = false;
-
-            for (String code : supplier.getSuppliedMedicineCodes()) {
-
-                if (containsIgnoreCase(code, keyword)) {
-                    matchesMedicine = true;
-                    break;
+                    if (containsIgnoreCase(code, keyword)) {
+                        matches = true;
+                        break;
+                    }
                 }
             }
 
-            if (matchesName || matchesPhone ||
-                    matchesEmail || matchesAddress ||
-                    matchesId || matchesMedicine) {
-
+            if (matches) {
                 result.add(supplier);
             }
         }
@@ -261,35 +252,28 @@ public class SupplierService {
             String supplierId,
             String medicineCode) {
 
-        // 1. Validate medicine code
         if (isInvalidMedicineCode(medicineCode)) {
             return false;
         }
 
-        // 2. Find supplier
         SupplierModel supplier = findById(supplierId);
 
         if (supplier == null) {
             return false;
         }
 
-        // 3. Get current medicine codes
         List<String> codes =
                 supplier.getSuppliedMedicineCodes();
 
         String newCode = medicineCode.trim();
 
-        // 4. Prevent duplicate medicine codes
         if (containsMedicineCode(codes, newCode)) {
             return false;
         }
 
-        // 5. Add new medicine code
         codes.add(newCode);
-
         supplier.setSuppliedMedicineCodes(codes);
 
-        // 6. Save the updated supplier
         return update(supplier);
     }
 
@@ -299,31 +283,25 @@ public class SupplierService {
             String supplierId,
             String medicineCode) {
 
-        // 1. Validate medicine code
         if (isInvalidMedicineCode(medicineCode)) {
             return false;
         }
 
-        // 2. Find supplier
         SupplierModel supplier = findById(supplierId);
 
         if (supplier == null) {
             return false;
         }
 
-        // 3. Get current medicine codes
         List<String> codes =
                 supplier.getSuppliedMedicineCodes();
 
-        // 4. Find and remove medicine code
         String targetCode = medicineCode.trim();
-
         boolean removed = false;
 
         for (int i = 0; i < codes.size(); i++) {
 
             if (codes.get(i).equalsIgnoreCase(targetCode)) {
-
                 codes.remove(i);
                 removed = true;
                 break;
@@ -334,14 +312,13 @@ public class SupplierService {
             return false;
         }
 
-        // 5. Save the updated supplier
         supplier.setSuppliedMedicineCodes(codes);
 
         return update(supplier);
     }
 
 
-    // Generate the next available supplier ID
+    // Generate the next available ID
     private String nextId() {
 
         int max = 0;
@@ -349,14 +326,13 @@ public class SupplierService {
         for (SupplierModel supplier : getAll()) {
 
             try {
-
                 int id = Integer.parseInt(supplier.getId());
 
                 if (id > max) {
                     max = id;
                 }
 
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException ignored) {
                 // Ignore non-numeric IDs
             }
         }
@@ -369,27 +345,20 @@ public class SupplierService {
     }
 
 
-    // Check invalid supplier data
+    // Validate supplier data
     private boolean isInvalidSupplier(SupplierModel supplier) {
 
-        if (supplier == null) {
-            return true;
-        }
-
-        if (supplier.getSupplierName() == null
-                || supplier.getSupplierName().isBlank()) {
-
-            return true;
-        }
-
-        if (supplier.getPhoneNumber() == null
+        if (supplier == null
+                || supplier.getSupplierName() == null
+                || supplier.getSupplierName().isBlank()
+                || supplier.getPhoneNumber() == null
                 || supplier.getPhoneNumber().isBlank()) {
 
             return true;
         }
 
-        // Prevent record separator characters
         if (hasRecordSeparator(supplier.getSupplierName())
+                || hasRecordSeparator(supplier.getContactPerson())
                 || hasRecordSeparator(supplier.getPhoneNumber())
                 || hasRecordSeparator(supplier.getEmail())
                 || hasRecordSeparator(supplier.getAddress())) {
@@ -397,7 +366,6 @@ public class SupplierService {
             return true;
         }
 
-        // Validate medicine codes
         List<String> codes =
                 supplier.getSuppliedMedicineCodes();
 
@@ -407,13 +375,11 @@ public class SupplierService {
 
         for (String code : codes) {
 
-            if (code != null && !code.isBlank()) {
+            if (code != null && !code.isBlank()
+                    && (hasRecordSeparator(code)
+                    || code.contains(","))) {
 
-                if (hasRecordSeparator(code)
-                        || code.contains(",")) {
-
-                    return true;
-                }
+                return true;
             }
         }
 
@@ -421,7 +387,7 @@ public class SupplierService {
     }
 
 
-    // Check invalid medicine code
+    // Validate medicine code
     private boolean isInvalidMedicineCode(String code) {
 
         return code == null
@@ -431,7 +397,7 @@ public class SupplierService {
     }
 
 
-    // Check record separator characters
+    // Prevent breaking the text record format
     private boolean hasRecordSeparator(String value) {
 
         return value != null
@@ -448,6 +414,7 @@ public class SupplierService {
         return new SupplierModel(
                 supplier.getId(),
                 supplier.getSupplierName().trim(),
+                normalizeOptionalText(supplier.getContactPerson()),
                 supplier.getPhoneNumber().trim(),
                 normalizeOptionalText(supplier.getEmail()),
                 normalizeOptionalText(supplier.getAddress()),
@@ -460,12 +427,17 @@ public class SupplierService {
 
     // Normalize optional text fields
     private String normalizeOptionalText(String value) {
-
         return value == null ? "" : value.trim();
     }
 
 
-    // Remove empty and duplicate medicine codes
+    // Safely convert null values to empty text
+    private String safeText(String value) {
+        return value == null ? "" : value;
+    }
+
+
+    // Normalize medicine codes and remove duplicates
     private List<String> normalizeMedicineCodes(
             List<String> medicineCodes) {
 
@@ -507,7 +479,7 @@ public class SupplierService {
     }
 
 
-    // Check if medicine code already exists
+    // Check whether a medicine code exists
     private boolean containsMedicineCode(
             List<String> codes,
             String medicineCode) {
@@ -525,7 +497,7 @@ public class SupplierService {
     }
 
 
-    // Search helper
+    // Case-insensitive search helper
     private boolean containsIgnoreCase(
             String value,
             String keyword) {

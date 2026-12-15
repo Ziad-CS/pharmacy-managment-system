@@ -9,6 +9,7 @@ public class SupplierModel {
     // Supplier attributes
     private String id;
     private String supplierName;
+    private String contactPerson;
     private String phoneNumber;
     private String email;
     private String address;
@@ -25,6 +26,7 @@ public class SupplierModel {
     public SupplierModel(
             String id,
             String supplierName,
+            String contactPerson,
             String phoneNumber,
             String email,
             String address,
@@ -32,6 +34,7 @@ public class SupplierModel {
 
         this.id = id;
         this.supplierName = supplierName;
+        this.contactPerson = contactPerson;
         this.phoneNumber = phoneNumber;
         this.email = email;
         this.address = address;
@@ -39,6 +42,20 @@ public class SupplierModel {
         this.suppliedMedicineCodes = suppliedMedicineCodes == null
                 ? new ArrayList<>()
                 : new ArrayList<>(suppliedMedicineCodes);
+    }
+
+
+    // Backward-compatible constructor
+    public SupplierModel(
+            String id,
+            String supplierName,
+            String phoneNumber,
+            String email,
+            String address,
+            List<String> suppliedMedicineCodes) {
+
+        this(id, supplierName, "", phoneNumber,
+                email, address, suppliedMedicineCodes);
     }
 
 
@@ -59,6 +76,15 @@ public class SupplierModel {
 
     public void setSupplierName(String supplierName) {
         this.supplierName = supplierName;
+    }
+
+
+    public String getContactPerson() {
+        return contactPerson;
+    }
+
+    public void setContactPerson(String contactPerson) {
+        this.contactPerson = contactPerson;
     }
 
 
@@ -93,12 +119,16 @@ public class SupplierModel {
         return new ArrayList<>(suppliedMedicineCodes);
     }
 
-    public void setSuppliedMedicineCodes(
-            List<String> suppliedMedicineCodes) {
-
+    public void setSuppliedMedicineCodes(List<String> suppliedMedicineCodes) {
         this.suppliedMedicineCodes = suppliedMedicineCodes == null
                 ? new ArrayList<>()
                 : new ArrayList<>(suppliedMedicineCodes);
+    }
+
+
+    @Override
+    public String toString() {
+        return supplierName == null ? "" : supplierName;
     }
 
 }
