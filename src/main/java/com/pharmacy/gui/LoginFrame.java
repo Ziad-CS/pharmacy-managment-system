@@ -1,12 +1,10 @@
-package gui;
+package com.pharmacy.gui;
 
-import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
@@ -20,15 +18,16 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
-import model.User;
-import service.AuthService;
-import service.ServiceException;
+import com.pharmacy.user.UserModel;
+import com.pharmacy.user.UserService;
+import com.pharmacy.common.Session;
 
 public class LoginFrame extends JFrame {
 
     private final UiKit.Field username = new UiKit.Field("e.g. admin");
     private final UiKit.PasswordField password = new UiKit.PasswordField("Your password");
     private final JLabel error = new JLabel(" ");
+    private final UserService userService = new UserService();
 
     public LoginFrame() {
         setTitle("Apotheca - Sign in");
@@ -135,15 +134,16 @@ public class LoginFrame extends JFrame {
     }
 
     private void attemptLogin() {
-        try {
-            User user = AuthService.login(username.getText(), new String(password.getPassword()));
-            dispose();
-            new MainFrame(user).setVisible(true);
-        } catch (ServiceException e) {
-            error.setText(e.getMessage());
+        UserModel user = userService.login(username.getText().trim(), new String(password.getPassword()));
+        if (user == null) {
+            error.setText("Invalid username or password");
             password.setText("");
             password.requestFocusInWindow();
+            return;
         }
+        Session.login(user);
+        dispose();
+        new MainFrame(user).setVisible(true);
     }
 
     private static class HeroPanel extends JComponent {

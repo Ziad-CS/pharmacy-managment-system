@@ -1,4 +1,4 @@
-package gui;
+package com.pharmacy.gui;
 
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
@@ -12,6 +12,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.File;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,21 +25,19 @@ import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
-import model.Role;
-import model.User;
-import repository.FileStore;
-import service.AuthService;
-import service.Services;
+import com.pharmacy.common.Session;
+import com.pharmacy.user.Role;
+import com.pharmacy.user.UserModel;
 
 public class MainFrame extends JFrame {
 
-    private final User user;
+    private final UserModel user;
     private final JPanel content = new JPanel(new CardLayout());
     private final JPanel navBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 24, 0));
     private final List<Screen> screens = new ArrayList<>();
     private final List<NavBtn> navButtons = new ArrayList<>();
 
-    public MainFrame(User user) {
+    public MainFrame(UserModel user) {
         this.user = user;
         setTitle("Apotheca - Pharmacy Management");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -48,7 +47,7 @@ public class MainFrame extends JFrame {
         build();
     }
 
-    public User getUser() {
+    public UserModel getUser() {
         return user;
     }
 
@@ -165,7 +164,7 @@ public class MainFrame extends JFrame {
         JLabel name = new JLabel(user.getFullName());
         name.setFont(Theme.bodyBold(12.6f));
         name.setForeground(Theme.INK);
-        JLabel role = new JLabel(user.getRole().getLabel());
+        JLabel role = new JLabel(formatRole(user.getRole()));
         role.setFont(Theme.body(11f));
         role.setForeground(Theme.INK_FAINT);
         who.add(name);
@@ -174,7 +173,7 @@ public class MainFrame extends JFrame {
         UiKit.IconBtn out = new UiKit.IconBtn("logout", Theme.INK_SOFT);
         out.setToolTipText("Sign out");
         out.addActionListener(e -> {
-            AuthService.logout();
+            Session.logout();
             dispose();
             new LoginFrame().setVisible(true);
         });
@@ -186,6 +185,25 @@ public class MainFrame extends JFrame {
         wrapper.add(bar, BorderLayout.CENTER);
         wrapper.add(UiKit.hairline(), BorderLayout.SOUTH);
         return wrapper;
+    }
+
+    private String formatRole(Role role) {
+        if (role == null) {
+            return "";
+        }
+        String name = role.name();
+        return name.substring(0, 1).toUpperCase() + name.substring(1).toLowerCase();
+    }
+
+    private String extractInitials(String fullName) {
+        if (fullName == null || fullName.isBlank()) {
+            return "U";
+        }
+        String[] parts = fullName.trim().split("\\s+");
+        if (parts.length == 1) {
+            return parts[0].substring(0, 1).toUpperCase();
+        }
+        return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1)).toUpperCase();
     }
 
     private JComponent brandMark() {
@@ -233,7 +251,7 @@ public class MainFrame extends JFrame {
                 g2.setColor(Theme.PINE);
                 g2.setFont(Theme.bodyBold(12.5f));
                 FontMetrics fm = g2.getFontMetrics();
-                String initials = user.getInitials();
+                String initials = extractInitials(user.getFullName());
                 int width = fm.stringWidth(initials);
                 g2.drawString(initials, (36 - width) / 2, (36 - fm.getHeight()) / 2 + fm.getAscent());
                 g2.dispose();
@@ -260,7 +278,7 @@ public class MainFrame extends JFrame {
         bar.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.LINE),
                 new EmptyBorder(7, 34, 7, 34)));
-        JLabel left = new JLabel("Local data folder: " + FileStore.base() + "   -   "
+        JLabel left = new JLabel("Local data folder: " + new File("data").getAbsolutePath() + "   -   "
                 + Services.MEDICINES.list(user).size() + " medicines on file");
         left.setFont(Theme.body(10.8f));
         left.setForeground(Theme.INK_FAINT);

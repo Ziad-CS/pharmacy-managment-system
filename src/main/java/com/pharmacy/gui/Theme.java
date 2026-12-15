@@ -1,4 +1,4 @@
-package gui;
+package com.pharmacy.gui;
 
 import java.awt.Color;
 import java.awt.Font;

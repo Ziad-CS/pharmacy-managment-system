@@ -1,26 +1,24 @@
-package gui;
+package com.pharmacy.gui;
 
 import java.awt.BorderLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
-import javax.swing.border.EmptyBorder;
-import model.Medicine;
-import model.User;
-import service.Services;
+import com.pharmacy.medicine.MedicineModel;
+import com.pharmacy.medicine.MedicineService;
+import com.pharmacy.user.UserModel;
 
 public class ExpiryPanel extends JPanel implements Screen {
 
     private final MainFrame frame;
-    private final User actor;
+    private final UserModel actor;
+    private final MedicineService medicineService = new MedicineService();
     private final UiKit.TableModel expiredModel = new UiKit.TableModel("", "Medicine", "Expired", "Stock", "Status");
     private final UiKit.TableModel soonModel = new UiKit.TableModel("", "Medicine", "Code", "Expires", "Days left", "Stock");
     private final JTable expiredTable = new JTable(expiredModel);
@@ -60,9 +58,9 @@ public class ExpiryPanel extends JPanel implements Screen {
         row.setOpaque(false);
         row.setPreferredSize(new java.awt.Dimension(600, 96));
         row.setMinimumSize(new java.awt.Dimension(400, 96));
-        int expired = Services.MEDICINES.expired(actor).size();
-        int soon30 = Services.MEDICINES.expiringSoon(actor, 30).size();
-        int soon90 = Services.MEDICINES.expiringSoon(actor, 90).size();
+        int expired = medicineService.expired().size();
+        int soon30 = medicineService.expiringSoon(30).size();
+        int soon90 = medicineService.expiringSoon(90).size();
         row.add(new Widgets.StatTile("Expired on the shelf", String.valueOf(expired),
                 "remove before selling", Theme.TERRACOTTA, "alert"));
         row.add(new Widgets.StatTile("Expiring in 30 days", String.valueOf(soon30),
@@ -120,9 +118,9 @@ public class ExpiryPanel extends JPanel implements Screen {
     public void onShow() {
         expiredModel.setRowCount(0);
         soonModel.setRowCount(0);
-        List<Medicine> expired = new ArrayList<>(Services.MEDICINES.expired(actor));
+        List<MedicineModel> expired = new ArrayList<>(medicineService.expired());
         expired.sort((a, b) -> a.getExpiryDate().compareTo(b.getExpiryDate()));
-        for (Medicine medicine : expired) {
+        for (MedicineModel medicine : expired) {
             long days = -medicine.getDaysToExpiry();
             expiredModel.addRow(new Object[]{
                 Images.forCategory(medicine.getCategory()),
@@ -132,9 +130,9 @@ public class ExpiryPanel extends JPanel implements Screen {
                 UiKit.badge(days + " days ago", Theme.TERRACOTTA, Theme.TERRACOTTA_TINT)
             });
         }
-        List<Medicine> soon = new ArrayList<>(Services.MEDICINES.expiringSoon(actor, 90));
+        List<MedicineModel> soon = new ArrayList<>(medicineService.expiringSoon(90));
         soon.sort((a, b) -> Long.compare(a.getDaysToExpiry(), b.getDaysToExpiry()));
-        for (Medicine medicine : soon) {
+        for (MedicineModel medicine : soon) {
             long days = medicine.getDaysToExpiry();
             soonModel.addRow(new Object[]{
                 Images.forCategory(medicine.getCategory()),

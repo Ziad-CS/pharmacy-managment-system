@@ -1,29 +1,27 @@
-package gui;
+package com.pharmacy.gui;
 
 import java.awt.Dimension;
 import java.util.Arrays;
 import java.util.List;
-import model.Role;
-import model.User;
-import service.ServiceException;
-import service.Services;
+import com.pharmacy.user.Role;
+import com.pharmacy.user.UserModel;
+import com.pharmacy.user.UserService;
 
 public class UserDialog extends FormDialog {
 
-    private final User actor;
-    private final User editing;
+    private final UserModel editing;
+    private final UserService userService = new UserService();
     private final UiKit.Field fullName;
     private final UiKit.Field username;
     private final UiKit.Field password;
     private final UiKit.Select<Role> role;
 
-    public UserDialog(MainFrame frame, User editing) {
+    public UserDialog(MainFrame frame, UserModel editing) {
         super(frame, editing == null ? "New account" : "Edit account",
                 editing == null ? "Add a staff account" : "Update this account",
                 editing == null ? "The new member can sign in straight away."
                         : "Changes apply the next time this person signs in.",
                 470);
-        this.actor = frame.getUser();
         this.editing = editing;
 
         fullName = new UiKit.Field("e.g. Nour Hassan");
@@ -51,17 +49,34 @@ public class UserDialog extends FormDialog {
     }
 
     private void save() {
-        try {
-            if (editing == null) {
-                Services.USERS.create(actor, fullName.getText(), username.getText(),
-                        password.getText(), role.getValue());
-            } else {
-                Services.USERS.update(actor, editing, fullName.getText(), username.getText(),
-                        password.getText(), role.getValue());
-            }
-            dispose();
-        } catch (ServiceException e) {
-            showError(e.getMessage());
+        String nameVal = fullName.getText().trim();
+        String userVal = username.getText().trim();
+        String passVal = password.getText().trim();
+        Role roleVal = role.getValue();
+
+        if (nameVal.isEmpty() || userVal.isEmpty() || passVal.isEmpty() || roleVal == null) {
+            showError("All fields are required.");
+            return;
         }
+        if (passVal.length() < 4) {
+            showError("Password must be at least 4 characters.");
+            return;
+        }
+
+        boolean ok;
+        if (editing == null) {
+            ok = userService.add(new UserModel("", nameVal, userVal, passVal, roleVal));
+            if (!ok) {
+                showError("Username already exists or invalid characters used.");
+                return;
+            }
+        } else {
+            ok = userService.update(new UserModel(editing.getId(), nameVal, userVal, passVal, roleVal));
+            if (!ok) {
+                showError("Could not update account. Username may already exist.");
+                return;
+            }
+        }
+        dispose();
     }
 }

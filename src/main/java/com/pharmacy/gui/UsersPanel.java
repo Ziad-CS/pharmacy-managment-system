@@ -1,32 +1,28 @@
-package gui;
+package com.pharmacy.gui;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.util.List;
-import javax.swing.BorderFactory;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.TableCellRenderer;
-import model.Role;
-import model.User;
-import service.ServiceException;
-import service.Services;
+import com.pharmacy.user.Role;
+import com.pharmacy.user.UserModel;
+import com.pharmacy.user.UserService;
 
 public class UsersPanel extends JPanel implements Screen {
 
     private final MainFrame frame;
-    private final User actor;
+    private final UserService userService = new UserService();
     private final UiKit.TableModel model = new UiKit.TableModel("", "Name", "Username", "Role", "Status", "ID");
     private final JTable table = new JTable(model);
     private final UiKit.SearchField search = new UiKit.SearchField("Search by name, username or role");
@@ -37,7 +33,6 @@ public class UsersPanel extends JPanel implements Screen {
 
     public UsersPanel(MainFrame frame) {
         this.frame = frame;
-        this.actor = frame.getUser();
         setOpaque(false);
         setLayout(new BorderLayout());
         build();
@@ -47,7 +42,7 @@ public class UsersPanel extends JPanel implements Screen {
         UiKit.Btn create = new UiKit.Btn("New account", UiKit.Kind.PRIMARY, "plus");
         create.addActionListener(e -> openDialog(null));
         add(new Widgets.PageHeader("Module 01  -  Administrative", "User accounts",
-                "Add, edit, disable or remove the pharmacists and employees who sign in.", create),
+                "Add, edit, or remove the pharmacists and employees who sign in.", create),
                 BorderLayout.NORTH);
 
         UiKit.Card card = new UiKit.Card(16, 22, 16, Theme.SURFACE);
@@ -86,14 +81,14 @@ public class UsersPanel extends JPanel implements Screen {
         JPanel actions = new JPanel(new BorderLayout());
         actions.setOpaque(false);
         actions.setBorder(new EmptyBorder(12, 0, 0, 0));
-        JLabel hint = new JLabel("Select a row to edit, disable or delete an account.");
+        JLabel hint = new JLabel("Select a row to edit or delete an account.");
         hint.setFont(Theme.body(11.2f));
         hint.setForeground(Theme.INK_FAINT);
         actions.add(hint, BorderLayout.WEST);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
         edit.addActionListener(e -> openDialog(selected()));
-        toggle.addActionListener(e -> toggleActive());
+        toggle.setVisible(false);
         delete.addActionListener(e -> deleteSelected());
         buttons.add(edit);
         buttons.add(toggle);
@@ -111,46 +106,59 @@ public class UsersPanel extends JPanel implements Screen {
 
     private void reload() {
         model.setRowCount(0);
-        List<User> users = Services.USERS.search(actor, search.getText());
-        for (User user : users) {
+        String query = search.getText().trim();
+        List<UserModel> users = query.isEmpty() ? userService.getAll() : userService.search(query);
+        for (UserModel user : users) {
             model.addRow(new Object[]{
-                user.getInitials(),
+                extractInitials(user.getFullName()),
                 user.getFullName(),
                 user.getUsername(),
                 roleBadge(user.getRole()),
-                user.isActive()
-                        ? UiKit.badge("Active", Theme.GREEN, Theme.GREEN_TINT)
-                        : UiKit.badge("Disabled", Theme.INK_FAINT, Theme.SURFACE_ALT),
+                UiKit.badge("Active", Theme.GREEN, Theme.GREEN_TINT),
                 user.getId()
             });
         }
-        int active = 0;
-        for (User user : users) {
-            if (user.isActive()) {
-                active++;
-            }
-        }
-        count.setText(users.size() + " accounts  -  " + active + " active");
+        count.setText(users.size() + " accounts");
         syncActions();
     }
 
-    private UiKit.Badge roleBadge(Role role) {
-        if (role == Role.ADMIN) {
-            return UiKit.badge(role.getLabel(), Theme.PINE, Theme.PINE_TINT);
+    private String formatRole(Role role) {
+        if (role == null) {
+            return "";
         }
-        if (role == Role.PHARMACIST) {
-            return UiKit.badge(role.getLabel(), Theme.GREEN, Theme.GREEN_TINT);
-        }
-        return UiKit.badge(role.getLabel(), Theme.AMBER, Theme.AMBER_TINT);
+        String name = role.name();
+        return name.substring(0, 1).toUpperCase() + name.substring(1).toLowerCase();
     }
 
-    private User selected() {
+    private String extractInitials(String fullName) {
+        if (fullName == null || fullName.isBlank()) {
+            return "U";
+        }
+        String[] parts = fullName.trim().split("\\s+");
+        if (parts.length == 1) {
+            return parts[0].substring(0, 1).toUpperCase();
+        }
+        return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1)).toUpperCase();
+    }
+
+    private UiKit.Badge roleBadge(Role role) {
+        String label = formatRole(role);
+        if (role == Role.ADMIN) {
+            return UiKit.badge(label, Theme.PINE, Theme.PINE_TINT);
+        }
+        if (role == Role.PHARMACIST) {
+            return UiKit.badge(label, Theme.GREEN, Theme.GREEN_TINT);
+        }
+        return UiKit.badge(label, Theme.AMBER, Theme.AMBER_TINT);
+    }
+
+    private UserModel selected() {
         int row = table.getSelectedRow();
         if (row < 0) {
             return null;
         }
         String id = (String) model.getValueAt(row, 5);
-        for (User user : Services.USERS.list(actor)) {
+        for (UserModel user : userService.getAll()) {
             if (user.getId().equals(id)) {
                 return user;
             }
@@ -159,55 +167,35 @@ public class UsersPanel extends JPanel implements Screen {
     }
 
     private void syncActions() {
-        User user = selected();
+        UserModel user = selected();
         boolean has = user != null;
         edit.setEnabled(has);
-        toggle.setEnabled(has);
         delete.setEnabled(has);
-        if (has) {
-            toggle.setText(user.isActive() ? "Disable" : "Enable");
-            toggle.setPreferredSize(new Dimension(
-                    toggle.getFontMetrics(toggle.getFont()).stringWidth(toggle.getText()) + 40, 38));
-        }
     }
 
-    private void openDialog(User user) {
+    private void openDialog(UserModel user) {
         UserDialog dialog = new UserDialog(frame, user);
         dialog.setVisible(true);
         reload();
     }
 
-    private void toggleActive() {
-        User user = selected();
-        if (user == null) {
-            return;
-        }
-        try {
-            Services.USERS.setActive(actor, user, !user.isActive());
-            frame.flash(user.isActive() ? "Account disabled" : "Account enabled", false);
-            reload();
-        } catch (ServiceException e) {
-            frame.flash(e.getMessage(), true);
-        }
-    }
-
     private void deleteSelected() {
-        User user = selected();
+        UserModel user = selected();
         if (user == null) {
             return;
         }
-        int answer = javax.swing.JOptionPane.showConfirmDialog(frame,
+        int answer = JOptionPane.showConfirmDialog(frame,
                 "Delete the account for " + user.getFullName() + "?",
-                "Delete account", javax.swing.JOptionPane.YES_NO_OPTION);
-        if (answer != javax.swing.JOptionPane.YES_OPTION) {
+                "Delete account", JOptionPane.YES_NO_OPTION);
+        if (answer != JOptionPane.YES_OPTION) {
             return;
         }
-        try {
-            Services.USERS.delete(actor, user);
+        boolean deleted = userService.delete(user.getId());
+        if (deleted) {
             frame.flash("Account deleted", false);
             reload();
-        } catch (ServiceException e) {
-            frame.flash(e.getMessage(), true);
+        } else {
+            frame.flash("Cannot delete your own active account", true);
         }
     }
 

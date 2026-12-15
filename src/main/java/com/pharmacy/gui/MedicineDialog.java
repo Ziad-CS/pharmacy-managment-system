@@ -1,4 +1,4 @@
-package gui;
+package com.pharmacy.gui;
 
 import java.awt.Dimension;
 import java.time.LocalDate;

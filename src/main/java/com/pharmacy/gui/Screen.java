@@ -1,4 +1,4 @@
-package gui;
+package com.pharmacy.gui;
 
 public interface Screen {
 

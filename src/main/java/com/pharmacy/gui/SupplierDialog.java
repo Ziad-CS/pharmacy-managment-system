@@ -1,4 +1,4 @@
-package gui;
+package com.pharmacy.gui;
 
 import model.Supplier;
 import service.ServiceException;

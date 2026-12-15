@@ -1,4 +1,4 @@
-package gui;
+package com.pharmacy.gui;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -11,7 +11,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -19,19 +18,25 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
-import model.Medicine;
-import model.Role;
-import model.Sale;
-import model.User;
-import service.Services;
+import com.pharmacy.inventory.InventoryModel;
+import com.pharmacy.inventory.InventoryService;
+import com.pharmacy.medicine.MedicineModel;
+import com.pharmacy.medicine.MedicineService;
+import com.pharmacy.sales.SalesModel;
+import com.pharmacy.sales.SalesService;
+import com.pharmacy.user.Role;
+import com.pharmacy.user.UserModel;
+import com.pharmacy.user.UserService;
 
 public class DashboardPanel extends JPanel implements Screen {
 
-    private final MainFrame frame;
-    private final User actor;
+    private final UserModel actor;
+    private final UserService userService = new UserService();
+    private final MedicineService medicineService = new MedicineService();
+    private final SalesService salesService = new SalesService();
+    private final InventoryService inventoryService = new InventoryService();
 
     public DashboardPanel(MainFrame frame) {
-        this.frame = frame;
         this.actor = frame.getUser();
         setOpaque(false);
         setLayout(new BorderLayout());
@@ -81,10 +86,10 @@ public class DashboardPanel extends JPanel implements Screen {
         row.setOpaque(false);
         row.setPreferredSize(new Dimension(600, 96));
         row.setMinimumSize(new Dimension(400, 96));
-        if (actor.getRole() == Role.INVENTORY) {
-            int deliveries = Services.INVENTORY.recordedToday(actor);
-            int low = Services.MEDICINES.lowStock(actor).size();
-            int expiring = Services.MEDICINES.expiringSoon(actor, 30).size();
+        if (actor.getRole() == Role.Inventory) {
+            int deliveries = inventoryService.recordedToday();
+            int low = medicineService.lowStock().size();
+            int expiring = medicineService.expiringSoon(30).size();
             row.add(new Widgets.StatTile("Deliveries today", String.valueOf(deliveries),
                     "supplies added to the shelves", Theme.PINE, "truck"));
             row.add(new Widgets.StatTile("Below reorder level", String.valueOf(low),
@@ -92,14 +97,14 @@ public class DashboardPanel extends JPanel implements Screen {
             row.add(new Widgets.StatTile("Expiring within 30 days", String.valueOf(expiring),
                     "pull these from the shelf", Theme.TERRACOTTA, "clock"));
         } else {
-            List<Sale> today = Services.SALES.on(actor, LocalDate.now());
+            List<SalesModel> today = salesService.on(LocalDate.now());
             double total = 0;
             int units = 0;
-            for (Sale sale : today) {
+            for (SalesModel sale : today) {
                 total += sale.getTotal();
                 units += sale.getItemCount();
             }
-            int low = Services.MEDICINES.lowStock(actor).size();
+            int low = medicineService.lowStock().size();
             row.add(new Widgets.StatTile("Today's takings", "EGP " + Theme.money(total),
                     today.size() + " receipts so far", Theme.PINE, "chart"));
             row.add(new Widgets.StatTile("Units sold today", String.valueOf(units),
@@ -110,9 +115,9 @@ public class DashboardPanel extends JPanel implements Screen {
         return row;
     }
 
-    private int distinctMedicines(List<Sale> sales) {
+    private int distinctMedicines(List<SalesModel> sales) {
         List<String> ids = new ArrayList<>();
-        for (Sale sale : sales) {
+        for (SalesModel sale : sales) {
             sale.getItems().forEach(item -> {
                 if (!ids.contains(item.getMedicineId())) {
                     ids.add(item.getMedicineId());
@@ -143,7 +148,7 @@ public class DashboardPanel extends JPanel implements Screen {
     private JPanel leftCard() {
         UiKit.Card card = new UiKit.Card(20, 24, 16, Theme.SURFACE);
         card.setLayout(new BorderLayout());
-        if (actor.getRole() == Role.INVENTORY) {
+        if (actor.getRole() == Role.Inventory) {
             card.add(new Widgets.CardTitle("Expiring soon", "next 30 days"), BorderLayout.NORTH);
             card.add(expiryList(), BorderLayout.CENTER);
         } else {
@@ -152,13 +157,13 @@ public class DashboardPanel extends JPanel implements Screen {
             List<Double> values = new ArrayList<>();
             List<String> labels = new ArrayList<>();
             DateTimeFormatter day = DateTimeFormatter.ofPattern("EEE");
-            List<Sale> all = Services.SALES.all(actor);
+            List<SalesModel> all = salesService.getAll();
             double best = 0;
             String bestDay = "-";
             for (int i = 6; i >= 0; i--) {
                 LocalDate date = LocalDate.now().minusDays(i);
                 double total = 0;
-                for (Sale sale : all) {
+                for (SalesModel sale : all) {
                     if (sale.getTimestamp().toLocalDate().equals(date)) {
                         total += sale.getTotal();
                     }
@@ -185,23 +190,23 @@ public class DashboardPanel extends JPanel implements Screen {
         JPanel list = new JPanel();
         list.setOpaque(false);
         list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
-        List<Medicine> soon = Services.MEDICINES.expiringSoon(actor, 30);
-        List<Medicine> expired = Services.MEDICINES.expired(actor);
-        List<Medicine> all = new ArrayList<>(expired);
+        List<MedicineModel> soon = medicineService.expiringSoon(30);
+        List<MedicineModel> expired = medicineService.expired();
+        List<MedicineModel> all = new ArrayList<>(expired);
         all.addAll(soon);
         if (all.isEmpty()) {
             list.add(Widgets.empty("Nothing expires in the next 30 days."));
             return list;
         }
         for (int i = 0; i < Math.min(4, all.size()); i++) {
-            Medicine medicine = all.get(i);
+            MedicineModel medicine = all.get(i);
             list.add(expiryRow(medicine));
             list.add(Widgets.dottedRule());
         }
         return list;
     }
 
-    private JPanel expiryRow(Medicine medicine) {
+    private JPanel expiryRow(MedicineModel medicine) {
         JPanel row = new JPanel(new BorderLayout());
         row.setOpaque(false);
         row.setBorder(new EmptyBorder(8, 0, 8, 0));
@@ -231,10 +236,10 @@ public class DashboardPanel extends JPanel implements Screen {
         JPanel list = new JPanel();
         list.setOpaque(false);
         list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
-        int expired = Services.MEDICINES.expired(actor).size();
-        int expiring = Services.MEDICINES.expiringSoon(actor, 30).size();
+        int expired = medicineService.expired().size();
+        int expiring = medicineService.expiringSoon(30).size();
         int out = 0;
-        for (Medicine medicine : Services.MEDICINES.list(actor)) {
+        for (MedicineModel medicine : medicineService.getAll()) {
             if (medicine.isOutOfStock()) {
                 out++;
             }
@@ -243,15 +248,10 @@ public class DashboardPanel extends JPanel implements Screen {
         list.add(new Widgets.AttentionRow(Theme.AMBER, "Expiring in 30 days", "sell or return soon", String.valueOf(expiring)));
         list.add(new Widgets.AttentionRow(Theme.TERRACOTTA, "Out of stock", "customers cannot buy", String.valueOf(out)));
         if (actor.getRole() == Role.ADMIN) {
-            int disabled = 0;
-            for (model.User user : Services.USERS.list(actor)) {
-                if (!user.isActive()) {
-                    disabled++;
-                }
-            }
-            list.add(new Widgets.AttentionRow(Theme.INK_FAINT, "Disabled accounts", "cannot sign in", String.valueOf(disabled)));
+            int totalUsers = userService.getAll().size();
+            list.add(new Widgets.AttentionRow(Theme.INK_FAINT, "Active accounts", "staff registered", String.valueOf(totalUsers)));
         } else {
-            int low = Services.MEDICINES.lowStock(actor).size();
+            int low = medicineService.lowStock().size();
             list.add(new Widgets.AttentionRow(Theme.AMBER, "Low stock", "at or below reorder level", String.valueOf(low)));
         }
         card.add(list, BorderLayout.CENTER);
@@ -262,11 +262,11 @@ public class DashboardPanel extends JPanel implements Screen {
         UiKit.Card card = new UiKit.Card(18, 22, 16, Theme.SURFACE);
         card.setMinimumSize(new Dimension(400, 200));
         card.setLayout(new BorderLayout());
-        if (actor.getRole() == Role.INVENTORY) {
+        if (actor.getRole() == Role.Inventory) {
             card.add(new Widgets.CardTitle("Recent deliveries", "last 4"), BorderLayout.NORTH);
             UiKit.TableModel model = new UiKit.TableModel("Reference", "Recorded", "Medicine", "Qty", "By");
-            List<model.Replenishment> recent = Services.INVENTORY.recent(actor, 4);
-            for (model.Replenishment entry : recent) {
+            List<InventoryModel> recent = inventoryService.recent(4);
+            for (InventoryModel entry : recent) {
                 model.addRow(new Object[]{entry.getId(),
                     entry.getTimestamp().format(DateTimeFormatter.ofPattern("dd MMM, HH:mm")),
                     entry.getMedicineName(), "+" + entry.getQuantity(), entry.getRecordedBy()});
@@ -276,9 +276,9 @@ public class DashboardPanel extends JPanel implements Screen {
         }
         card.add(new Widgets.CardTitle("Latest receipts", "today"), BorderLayout.NORTH);
         UiKit.TableModel model = new UiKit.TableModel("Invoice", "Time", "Cashier", "Customer", "Items", "Total");
-        List<Sale> all = Services.SALES.all(actor);
+        List<SalesModel> all = salesService.getAll();
         for (int i = 0; i < Math.min(4, all.size()); i++) {
-            Sale sale = all.get(i);
+            SalesModel sale = all.get(i);
             model.addRow(new Object[]{sale.getId(),
                 sale.getTimestamp().format(DateTimeFormatter.ofPattern("dd MMM, HH:mm")),
                 sale.getCashier(), sale.getCustomerName(), sale.getItemCount(),

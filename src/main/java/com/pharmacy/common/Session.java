@@ -15,5 +15,4 @@ public class Session {
     if (current == null || current.getRole() != r)
       throw new SecurityException("Access denied");
   }
-  
 }
