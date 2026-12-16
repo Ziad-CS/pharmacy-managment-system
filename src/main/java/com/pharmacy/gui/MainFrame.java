@@ -26,6 +26,7 @@ import javax.swing.JPanel;
 import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 import com.pharmacy.common.Session;
+import com.pharmacy.medicine.MedicineService;
 import com.pharmacy.user.Role;
 import com.pharmacy.user.UserModel;
 
@@ -279,7 +280,7 @@ public class MainFrame extends JFrame {
                 BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.LINE),
                 new EmptyBorder(7, 34, 7, 34)));
         JLabel left = new JLabel("Local data folder: " + new File("data").getAbsolutePath() + "   -   "
-                + Services.MEDICINES.list(user).size() + " medicines on file");
+                + new MedicineService().getAll().size() + " medicines on file");
         left.setFont(Theme.body(10.8f));
         left.setForeground(Theme.INK_FAINT);
         JLabel right = new JLabel("Apotheca 1.0   -   signed in as " + user.getUsername());

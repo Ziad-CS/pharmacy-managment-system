@@ -3,24 +3,26 @@ package com.pharmacy.gui;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
-import model.Medicine;
-import model.Role;
-import model.User;
-import service.ServiceException;
-import service.Services;
+import com.pharmacy.common.Session;
+import com.pharmacy.medicine.MedicineModel;
+import com.pharmacy.medicine.MedicineService;
+import com.pharmacy.user.Role;
+import com.pharmacy.user.UserModel;
 
 public class MedicinesPanel extends JPanel implements Screen {
 
     private final MainFrame frame;
-    private final User actor;
+    private final UserModel actor;
+    private final MedicineService medicineService = new MedicineService();
     private final UiKit.TableModel model = new UiKit.TableModel("", "Medicine", "Code", "Category", "Price", "Stock", "Expiry", "Status");
     private final JTable table = new JTable(model);
     private final UiKit.SearchField search = new UiKit.SearchField("Search by name or code");
@@ -34,7 +36,7 @@ public class MedicinesPanel extends JPanel implements Screen {
         this.actor = frame.getUser();
         List<String> categories = new ArrayList<>();
         categories.add("All categories");
-        for (String category : service.MedicineService.CATEGORIES) {
+        for (String category : MedicineService.CATEGORIES) {
             categories.add(category);
         }
         filter = new UiKit.Select<>(categories, "All categories", this::reload);
@@ -46,7 +48,7 @@ public class MedicinesPanel extends JPanel implements Screen {
 
     private void build() {
         boolean admin = actor.getRole() == Role.ADMIN;
-        List<javax.swing.JComponent> actions = new ArrayList<>();
+        List<JComponent> actions = new ArrayList<>();
         if (admin) {
             UiKit.Btn create = new UiKit.Btn("New medicine", UiKit.Kind.PRIMARY, "plus");
             create.addActionListener(e -> {
@@ -59,7 +61,7 @@ public class MedicinesPanel extends JPanel implements Screen {
                 ? "The catalogue behind every sale: prices, categories, stock and expiry dates."
                 : "Read-only view of the catalogue, prices and stock on the shelf.";
         add(new Widgets.PageHeader("Catalogue", "Medicines", subtitle,
-                actions.toArray(new javax.swing.JComponent[0])), BorderLayout.NORTH);
+                actions.toArray(new JComponent[0])), BorderLayout.NORTH);
 
         UiKit.Card card = new UiKit.Card(16, 22, 16, Theme.SURFACE);
         card.setLayout(new BorderLayout());
@@ -80,8 +82,10 @@ public class MedicinesPanel extends JPanel implements Screen {
         card.add(toolbar, BorderLayout.NORTH);
 
         UiKit.styleTable(table);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         table.setRowHeight(56);
-        UiKit.setWidths(table, 56, 270, 120, 160, 120, 90, 130, 130);
+        UiKit.setWidths(table, 56, 300, 130, 190, 140, 100, 150, 150);
+        table.getColumnModel().getColumn(0).setMinWidth(56);
         table.getColumnModel().getColumn(0).setPreferredWidth(56);
         table.getColumnModel().getColumn(0).setMaxWidth(56);
         table.getColumnModel().getColumn(0).setCellRenderer(new UiKit.ImageRenderer(36));
@@ -114,7 +118,7 @@ public class MedicinesPanel extends JPanel implements Screen {
             JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
             buttons.setOpaque(false);
             edit.addActionListener(e -> {
-                Medicine medicine = selected();
+                MedicineModel medicine = selected();
                 if (medicine != null) {
                     new MedicineDialog(frame, medicine).setVisible(true);
                     reload();
@@ -138,9 +142,9 @@ public class MedicinesPanel extends JPanel implements Screen {
     private void reload() {
         model.setRowCount(0);
         String chosen = filter.getValue();
-        List<Medicine> medicines = Services.MEDICINES.search(actor, search.getText());
+        List<MedicineModel> medicines = medicineService.search(search.getText());
         int shown = 0;
-        for (Medicine medicine : medicines) {
+        for (MedicineModel medicine : medicines) {
             if (chosen != null && !"All categories".equals(chosen)
                     && !chosen.equals(medicine.getCategory())) {
                 continue;
@@ -158,11 +162,11 @@ public class MedicinesPanel extends JPanel implements Screen {
             });
         }
         count.setText(shown + " medicines  -  "
-                + Services.MEDICINES.lowStock(actor).size() + " below reorder level");
+                + medicineService.lowStock().size() + " below reorder level");
         syncActions();
     }
 
-    private UiKit.Badge statusOf(Medicine medicine) {
+    private UiKit.Badge statusOf(MedicineModel medicine) {
         if (medicine.isExpired()) {
             return UiKit.badge("Expired", Theme.TERRACOTTA, Theme.TERRACOTTA_TINT);
         }
@@ -178,13 +182,13 @@ public class MedicinesPanel extends JPanel implements Screen {
         return UiKit.badge("In stock", Theme.GREEN, Theme.GREEN_TINT);
     }
 
-    private Medicine selected() {
+    private MedicineModel selected() {
         int row = table.getSelectedRow();
         if (row < 0) {
             return null;
         }
         String code = (String) model.getValueAt(row, 2);
-        return Services.MEDICINES.byCode(code);
+        return medicineService.findByCode(code);
     }
 
     private void syncActions() {
@@ -194,21 +198,26 @@ public class MedicinesPanel extends JPanel implements Screen {
     }
 
     private void deleteSelected() {
-        Medicine medicine = selected();
+        MedicineModel medicine = selected();
         if (medicine == null) {
             return;
         }
-        int answer = javax.swing.JOptionPane.showConfirmDialog(frame,
+        int answer = JOptionPane.showConfirmDialog(frame,
                 "Remove " + medicine.getName() + " from the catalogue?",
-                "Delete medicine", javax.swing.JOptionPane.YES_NO_OPTION);
-        if (answer != javax.swing.JOptionPane.YES_OPTION) {
+                "Delete medicine", JOptionPane.YES_NO_OPTION);
+        if (answer != JOptionPane.YES_OPTION) {
             return;
         }
         try {
-            Services.MEDICINES.delete(actor, medicine);
-            frame.flash("Medicine removed", false);
-            reload();
-        } catch (ServiceException e) {
+            Session.requireRole(Role.ADMIN);
+            boolean deleted = medicineService.delete(medicine.getId());
+            if (deleted) {
+                frame.flash("Medicine removed", false);
+                reload();
+            } else {
+                frame.flash("Could not remove medicine", true);
+            }
+        } catch (SecurityException e) {
             frame.flash(e.getMessage(), true);
         }
     }

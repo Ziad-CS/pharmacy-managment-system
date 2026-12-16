@@ -6,7 +6,6 @@ import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import javax.swing.Box;
@@ -16,19 +15,20 @@ import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
-import model.Sale;
-import model.User;
-import service.Services;
+import com.pharmacy.sales.SalesModel;
+import com.pharmacy.sales.SalesService;
+import com.pharmacy.user.UserModel;
 
 public class ReceiptsPanel extends JPanel implements Screen {
 
     private final MainFrame frame;
-    private final User actor;
+    private final UserModel actor;
+    private final SalesService salesService = new SalesService();
     private final UiKit.TableModel model = new UiKit.TableModel("Invoice", "When", "Customer", "Items", "Total");
     private final JTable table = new JTable(model);
     private final JLabel todayTotal = new JLabel(" ");
     private final JPanel preview = new JPanel();
-    private Sale current;
+    private SalesModel current;
 
     public ReceiptsPanel(MainFrame frame) {
         this.frame = frame;
@@ -107,8 +107,8 @@ public class ReceiptsPanel extends JPanel implements Screen {
 
     private void reload() {
         model.setRowCount(0);
-        List<Sale> sales = Services.SALES.byCashier(actor, actor.getUsername());
-        for (Sale sale : sales) {
+        List<SalesModel> sales = salesService.byCashier(actor.getUsername());
+        for (SalesModel sale : sales) {
             model.addRow(new Object[]{
                 sale.getId(),
                 sale.getTimestamp().format(DateTimeFormatter.ofPattern("dd MMM, HH:mm")),
@@ -118,7 +118,7 @@ public class ReceiptsPanel extends JPanel implements Screen {
             });
         }
         double total = 0;
-        for (Sale sale : sales) {
+        for (SalesModel sale : sales) {
             total += sale.getTotal();
         }
         todayTotal.setText(sales.size() + " receipts  -  EGP " + Theme.money(total));
@@ -128,13 +128,13 @@ public class ReceiptsPanel extends JPanel implements Screen {
         showPreview();
     }
 
-    private Sale selected() {
+    private SalesModel selected() {
         int row = table.getSelectedRow();
         if (row < 0) {
             return null;
         }
         String id = (String) model.getValueAt(row, 0);
-        for (Sale sale : Services.SALES.byCashier(actor, actor.getUsername())) {
+        for (SalesModel sale : salesService.byCashier(actor.getUsername())) {
             if (sale.getId().equals(id)) {
                 return sale;
             }
@@ -162,7 +162,7 @@ public class ReceiptsPanel extends JPanel implements Screen {
             preview.add(Box.createRigidArea(new Dimension(0, 12)));
             preview.add(Widgets.dottedRule());
             preview.add(Box.createRigidArea(new Dimension(0, 10)));
-            for (model.SaleItem item : current.getItems()) {
+            for (SalesModel.SaleItem item : current.getItems()) {
                 JPanel row = new JPanel(new BorderLayout());
                 row.setOpaque(false);
                 row.setAlignmentX(LEFT_ALIGNMENT);
@@ -207,11 +207,11 @@ public class ReceiptsPanel extends JPanel implements Screen {
     }
 
     private void openReceipt() {
-        Sale sale = selected();
+        SalesModel sale = selected();
         if (sale == null) {
             frame.flash("Pick a receipt first", true);
             return;
         }
-        new ReceiptDialog(frame, Services.SALES.receipt(sale), sale.getId()).setVisible(true);
+        new ReceiptDialog(frame, salesService.receipt(sale), sale.getId()).setVisible(true);
     }
 }

@@ -23,28 +23,23 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
+import com.pharmacy.common.Session;
+import com.pharmacy.medicine.MedicineModel;
+import com.pharmacy.medicine.MedicineService;
+import com.pharmacy.supplier.SupplierModel;
+import com.pharmacy.supplier.SupplierService;
+import com.pharmacy.user.Role;
 
 public class SuppliersPanel extends JPanel implements Screen {
 
     private final MainFrame frame;
-
-    private final SupplierService supplierService =
-            new SupplierService();
-
-    private final UiKit.TableModel tableModel =
-            new UiKit.TableModel(
-                    "Supplier",
-                    "Contact",
-                    "Phone",
-                    "Medicines"
-            );
-
-    private final JTable table = new JTable(tableModel);
-
-    private final UiKit.SearchField search =
-            new UiKit.SearchField("Search suppliers");
-
+    private final SupplierService supplierService = new SupplierService();
+    private final MedicineService medicineService = new MedicineService();
+    private final UiKit.TableModel model = new UiKit.TableModel("Supplier", "Contact", "Phone", "Medicines");
+    private final JTable table = new JTable(model);
+    private final UiKit.SearchField search = new UiKit.SearchField("Search suppliers");
     private final JPanel detail = new JPanel();
+    private SupplierModel current;
 
     private final List<SupplierModel> visibleSuppliers =
             new ArrayList<>();
@@ -56,7 +51,6 @@ public class SuppliersPanel extends JPanel implements Screen {
     public SuppliersPanel(MainFrame frame) {
 
         this.frame = frame;
-
         setOpaque(false);
         setLayout(new BorderLayout());
 
@@ -248,26 +242,15 @@ public class SuppliersPanel extends JPanel implements Screen {
 
     // Load suppliers into the table
     private void reload() {
-
-        tableModel.setRowCount(0);
-
-        visibleSuppliers.clear();
-
-        visibleSuppliers.addAll(
-                supplierService.search(search.getText())
-        );
-
-        for (SupplierModel supplier : visibleSuppliers) {
-
-            tableModel.addRow(
-                    new Object[]{
-                            supplier.getSupplierName(),
-                            supplier.getContactPerson(),
-                            supplier.getPhoneNumber(),
-                            supplier.getSuppliedMedicineCodes().size()
-                                    + " codes"
-                    }
-            );
+        model.setRowCount(0);
+        List<SupplierModel> suppliers = supplierService.search(search.getText());
+        for (SupplierModel supplier : suppliers) {
+            model.addRow(new Object[]{
+                supplier.getName(),
+                supplier.getContactPerson(),
+                supplier.getPhone(),
+                medicineService.findBySupplier(supplier.getId()).size() + " items"
+            });
         }
 
         if (!visibleSuppliers.isEmpty()) {
@@ -286,11 +269,14 @@ public class SuppliersPanel extends JPanel implements Screen {
     private void showDetail() {
 
         int row = table.getSelectedRow();
-
-        current = row >= 0 && row < visibleSuppliers.size()
-                ? visibleSuppliers.get(row)
-                : null;
-
+        if (row >= 0) {
+            String name = (String) model.getValueAt(row, 0);
+            for (SupplierModel supplier : supplierService.getAll()) {
+                if (supplier.getName().equals(name)) {
+                    current = supplier;
+                }
+            }
+        }
         detail.removeAll();
 
         if (current == null) {
@@ -312,13 +298,8 @@ public class SuppliersPanel extends JPanel implements Screen {
 
             return;
         }
-
         SupplierModel supplier = current;
-
-        JLabel eyebrow = UiKit.eyebrow(
-                "Supplier card"
-        );
-
+        JLabel eyebrow = UiKit.eyebrow("Supplier card");
         eyebrow.setAlignmentX(LEFT_ALIGNMENT);
 
         JLabel title = new JLabel(
@@ -402,35 +383,13 @@ public class SuppliersPanel extends JPanel implements Screen {
         supplied.setAlignmentX(LEFT_ALIGNMENT);
 
         detail.add(supplied);
-
-        detail.add(
-                Box.createRigidArea(
-                        new Dimension(0, 8)
-                )
-        );
-
-        List<String> codes =
-                supplier.getSuppliedMedicineCodes();
-
-        if (codes.isEmpty()) {
-
-            detail.add(
-                    Widgets.muted(
-                            "No medicine codes linked to this supplier yet."
-                    )
-            );
-
-        } else {
-
-            for (String code : codes) {
-
-                detail.add(
-                        infoRow(
-                                "Medicine code",
-                                code
-                        )
-                );
-            }
+        detail.add(Box.createRigidArea(new Dimension(0, 8)));
+        List<MedicineModel> medicines = medicineService.findBySupplier(supplier.getId());
+        if (medicines.isEmpty()) {
+            detail.add(Widgets.muted("No medicines linked to this supplier yet."));
+        }
+        for (MedicineModel medicine : medicines) {
+            detail.add(medicineRow(medicine));
         }
 
         detail.add(
@@ -529,49 +488,58 @@ public class SuppliersPanel extends JPanel implements Screen {
         row.add(left, BorderLayout.WEST);
         row.add(right, BorderLayout.CENTER);
 
-        row.setBorder(
-                new EmptyBorder(3, 0, 3, 0)
-        );
-
+    private JPanel medicineRow(MedicineModel medicine) {
+        JPanel row = new JPanel(new BorderLayout(10, 0));
+        row.setOpaque(false);
+        row.setAlignmentX(LEFT_ALIGNMENT);
+        row.setMaximumSize(new Dimension(2000, 46));
+        row.setBorder(new EmptyBorder(4, 0, 4, 0));
+        JLabel thumb = new JLabel() {
+            @Override
+            protected void paintComponent(java.awt.Graphics g) {
+                java.awt.image.BufferedImage image = Images.thumb(
+                        Images.forCategory(medicine.getCategory()), 30, 8);
+                if (image != null) {
+                    g.drawImage(image, 0, (getHeight() - 30) / 2, null);
+                }
+            }
+        };
+        thumb.setPreferredSize(new Dimension(30, 30));
+        JPanel text = new JPanel();
+        text.setOpaque(false);
+        text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
+        JLabel name = new JLabel(medicine.getName());
+        name.setFont(Theme.bodyMedium(12.2f));
+        name.setForeground(Theme.INK);
+        JLabel meta = new JLabel(medicine.getCode() + "  -  " + medicine.getQuantity() + " in stock");
+        meta.setFont(Theme.body(10.8f));
+        meta.setForeground(Theme.INK_FAINT);
+        text.add(name);
+        text.add(meta);
+        row.add(thumb, BorderLayout.WEST);
+        row.add(text, BorderLayout.CENTER);
         return row;
     }
 
-
-    // Delete supplier
     private void delete(SupplierModel supplier) {
-
-        int answer = JOptionPane.showConfirmDialog(
-                frame,
-                "Delete " + supplier.getSupplierName() + "?",
-                "Delete supplier",
-                JOptionPane.YES_NO_OPTION
-        );
-
+        int answer = JOptionPane.showConfirmDialog(frame,
+                "Delete " + supplier.getName() + "?", "Delete supplier",
+                JOptionPane.YES_NO_OPTION);
         if (answer != JOptionPane.YES_OPTION) {
             return;
         }
-
-        boolean deleted = supplierService.delete(
-                supplier.getId()
-        );
-
-        if (deleted) {
-
-            frame.flash(
-                    "Supplier deleted",
-                    false
-            );
-
-            current = null;
-            reload();
-
-        } else {
-
-            frame.flash(
-                    "Could not delete supplier",
-                    true
-            );
+        try {
+            Session.requireRole(Role.ADMIN);
+            boolean deleted = supplierService.delete(supplier.getId());
+            if (deleted) {
+                frame.flash("Supplier deleted", false);
+                current = null;
+                reload();
+            } else {
+                frame.flash("Could not delete supplier", true);
+            }
+        } catch (SecurityException e) {
+            frame.flash(e.getMessage(), true);
         }
     }
-
 }

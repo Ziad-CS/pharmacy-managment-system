@@ -15,19 +15,21 @@ import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
-import model.Medicine;
-import model.Replenishment;
-import model.Supplier;
-import model.User;
-import service.ServiceException;
-import service.Services;
+import com.pharmacy.inventory.InventoryModel;
+import com.pharmacy.inventory.InventoryService;
+import com.pharmacy.medicine.MedicineModel;
+import com.pharmacy.medicine.MedicineService;
+import com.pharmacy.supplier.SupplierModel;
+import com.pharmacy.supplier.SupplierService;
 
 public class InventoryPanel extends JPanel implements Screen {
 
     private final MainFrame frame;
-    private final User actor;
-    private final UiKit.Select<Medicine> medicineSelect;
-    private final UiKit.Select<Supplier> supplierSelect;
+    private final MedicineService medicineService = new MedicineService();
+    private final SupplierService supplierService = new SupplierService();
+    private final InventoryService inventoryService = new InventoryService();
+    private final UiKit.Select<MedicineModel> medicineSelect;
+    private final UiKit.Select<SupplierModel> supplierSelect;
     private final UiKit.Field quantity = new UiKit.Field("e.g. 100");
     private final JLabel stockInfo = new JLabel(" ");
     private final JLabel outcome = new JLabel(" ");
@@ -36,9 +38,8 @@ public class InventoryPanel extends JPanel implements Screen {
 
     public InventoryPanel(MainFrame frame) {
         this.frame = frame;
-        this.actor = frame.getUser();
-        List<Medicine> medicines = Services.MEDICINES.list(actor);
-        List<Supplier> suppliers = Services.SUPPLIERS.list(actor);
+        List<MedicineModel> medicines = medicineService.getAll();
+        List<SupplierModel> suppliers = supplierService.getAll();
         medicineSelect = new UiKit.Select<>(medicines, "Choose a medicine", this::syncStock);
         medicineSelect.setPreferredSize(new Dimension(200, 42));
         supplierSelect = new UiKit.Select<>(suppliers, "Choose a supplier", null);
@@ -146,25 +147,25 @@ public class InventoryPanel extends JPanel implements Screen {
 
     @Override
     public void onShow() {
-        medicineSelect.setItems(Services.MEDICINES.list(actor));
-        supplierSelect.setItems(Services.SUPPLIERS.list(actor));
+        medicineSelect.setItems(medicineService.getAll());
+        supplierSelect.setItems(supplierService.getAll());
         reload();
         syncStock();
     }
 
     private void syncStock() {
-        Medicine medicine = medicineSelect.getValue();
+        MedicineModel medicine = medicineSelect.getValue();
         if (medicine == null) {
             stockInfo.setText("Pick a medicine to see what is on the shelf.");
             return;
         }
-        Medicine fresh = Services.MEDICINES.byId(medicine.getId());
+        MedicineModel fresh = medicineService.findById(medicine.getId());
         if (fresh == null) {
             return;
         }
         stockInfo.setText("On the shelf now: " + fresh.getQuantity() + " units  -  reorder level "
                 + fresh.getReorderLevel() + "  -  expires " + Theme.date(fresh.getExpiryDate()));
-        Supplier supplier = Services.SUPPLIERS.byId(fresh.getSupplierId());
+        SupplierModel supplier = supplierService.findById(fresh.getSupplierId());
         if (supplier != null) {
             supplierSelect.setValue(supplier);
         }
@@ -172,8 +173,8 @@ public class InventoryPanel extends JPanel implements Screen {
 
     private void reload() {
         model.setRowCount(0);
-        for (Replenishment entry : Services.INVENTORY.recent(actor, 40)) {
-            Supplier supplier = Services.SUPPLIERS.byId(entry.getSupplierId());
+        for (InventoryModel entry : inventoryService.recent(40)) {
+            SupplierModel supplier = supplierService.findById(entry.getSupplierId());
             model.addRow(new Object[]{
                 entry.getId(),
                 entry.getTimestamp().format(DateTimeFormatter.ofPattern("dd MMM, HH:mm")),
@@ -186,7 +187,7 @@ public class InventoryPanel extends JPanel implements Screen {
     }
 
     private void recordDelivery() {
-        Medicine medicine = medicineSelect.getValue();
+        MedicineModel medicine = medicineSelect.getValue();
         if (medicine == null) {
             frame.flash("Choose the medicine that arrived", true);
             return;
@@ -198,16 +199,16 @@ public class InventoryPanel extends JPanel implements Screen {
             frame.flash("Quantity must be a whole number", true);
             return;
         }
-        Supplier supplier = supplierSelect.getValue();
+        SupplierModel supplier = supplierSelect.getValue();
         try {
-            Replenishment entry = Services.INVENTORY.recordSupply(actor, medicine, amount,
+            InventoryModel entry = inventoryService.recordSupply(medicine, amount,
                     supplier == null ? "" : supplier.getId());
             frame.flash("Delivery " + entry.getId() + " recorded", false);
             quantity.setText("");
             outcome.setText("Added " + amount + " units of " + entry.getMedicineName() + ".");
             reload();
             syncStock();
-        } catch (ServiceException e) {
+        } catch (SecurityException | IllegalArgumentException e) {
             frame.flash(e.getMessage(), true);
         }
     }
