@@ -17,7 +17,7 @@ public class ReportsService {
     private static final int LOW_STOCK_THRESHOLD = 10;
 
     public ReportsService() {
-        // التأكد من وجود فولدر data قبل ما FileRepository ينشئ الملفات جواه
+       
         File dataDir = new File("data");
         if (!dataDir.exists()) {
             dataDir.mkdirs();
@@ -25,11 +25,6 @@ public class ReportsService {
         this.repository = new FileRepository(DataFile.REPORTS);
     }
 
-    /**
-     * 1. تقرير المبيعات ليوم محدد (أو كل المبيعات لو التاريخ null)
-     * صيغة السطر في SALES.txt:
-     * InvoiceID|Date(YYYY-MM-DD)|Cashier|Customer|UnitsCount|TotalAmount
-     */
     public ReportsModel generateSalesReport(LocalDate targetDate) {
         repository.changePath(DataFile.SALES);
         List<String> salesRecords = repository.findAll();
@@ -73,21 +68,14 @@ public class ReportsService {
                     });
                 }
             } catch (Exception ignored) {
-                // تجاهل أي سطر غير مطابق للصيغة لمنع توقف البرنامج
             }
         }
 
-        // تخزين الإحصائيات داخل الـ summary مفصولة بـ ; لسهولة قراءتها في بطاقات الـ UI
         report.setSummary(String.format("%.2f|%d|%d|Sales Report (%s)",
                 totalRevenue, receiptsCount, totalUnitsSold, dateLabel));
         return report;
     }
 
-    /**
-     * 2. تقرير حالة المخزون (النافد والقريب من النفاد)
-     * صيغة السطر في MEDICINE.txt:
-     * MedCode|MedName|Category|Price|StockQuantity|ExpiryDate(YYYY-MM-DD)
-     */
     public ReportsModel generateInventoryReport() {
         repository.changePath(DataFile.MEDICINE);
         List<String> medRecords = repository.findAll();
@@ -144,9 +132,6 @@ public class ReportsService {
         return report;
     }
 
-    /**
-     * 3. تقرير الصلاحية (منتهي الصلاحية، وينتهي خلال 30 أو 90 يوم)
-     */
     public ReportsModel generateExpiryReport() {
         repository.changePath(DataFile.MEDICINE);
         List<String> medRecords = repository.findAll();
@@ -207,18 +192,12 @@ public class ReportsService {
         return report;
     }
 
-    /**
-     * 4. حفظ التقرير في ملف data/REPORTS.txt
-     */
     public void saveReport(ReportsModel report) {
         if (report == null) return;
         repository.changePath(DataFile.REPORTS);
         repository.save(report.toRecordString());
     }
 
-    /**
-     * 5. قراءة كل التقارير المحفوظة سابقاً من data/REPORTS.txt
-     */
     public List<ReportsModel> getSavedReports() {
         repository.changePath(DataFile.REPORTS);
         List<String> lines = repository.findAll();
@@ -232,10 +211,6 @@ public class ReportsService {
         return saved;
     }
 
-    /**
-     * 6. توليد بيانات تجريبية تلقائياً إذا كانت ملفات SALES و MEDICINE فارغة
-     * (لتسهيل الاختبار الفوري قبل دمج باقي شغل التيم)
-     */
     public void seedSampleDataIfEmpty() {
         LocalDate today = LocalDate.now();
 

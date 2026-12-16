@@ -6,10 +6,10 @@ import java.util.List;
 
 public class ReportsModel {
     private String reportId;
-    private String reportType;      // SALES, INVENTORY, EXPIRY
+    private String reportType;      
     private LocalDate generatedDate;
     private String summary;
-    private List<String[]> tableRows; // صفوف الجدول للعرض في الـ UI
+    private List<String[]> tableRows; 
 
     public ReportsModel() {
         this.tableRows = new ArrayList<>();
@@ -22,14 +22,14 @@ public class ReportsModel {
         this.summary = summary;
         this.tableRows = new ArrayList<>();
     }
-
-    // تحويل التقرير لسطر نصي مفصول بـ | عشان يتخزن في data/REPORTS.txt
+    
+    
     public String toRecordString() {
         String cleanSummary = summary != null ? summary.replace("|", "-") : "";
         return reportId + "|" + reportType + "|" + generatedDate + "|" + cleanSummary;
     }
 
-    // استرجاع التقرير من سطر نصي جاي من FileRepository
+    
     public static ReportsModel fromRecordString(String record) {
         if (record == null || record.trim().isEmpty()) return null;
         String[] parts = record.split("\\|");

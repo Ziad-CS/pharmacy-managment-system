@@ -22,7 +22,6 @@ public class ReportsUi extends MenuUi {
     private static final Color TEXT_MUTED = new Color(108, 117, 125);
     private static final Color BORDER_GRAY = new Color(222, 226, 230);
 
-    // عناصر الواجهة
     private JButton btnSalesTab;
     private JButton btnInventoryTab;
     private JButton btnExpiryTab;
@@ -40,9 +39,9 @@ public class ReportsUi extends MenuUi {
 
     public ReportsUi() {
         this.reportsService = new ReportsService();
-        this.reportsService.seedSampleDataIfEmpty(); // تعبئة بيانات تجريبية لو الملفات فاضية
+        this.reportsService.seedSampleDataIfEmpty(); 
         initCustomComponents();
-        loadSalesReport(LocalDate.now()); // تحميل تقرير مبيعات اليوم افتراضياً
+        loadSalesReport(LocalDate.now());  
     }
 
     private void initCustomComponents() {
@@ -50,7 +49,6 @@ public class ReportsUi extends MenuUi {
         setBackground(BG_LIGHT);
         setBorder(new EmptyBorder(20, 25, 20, 25));
 
-        // ================= 1. الهيدر (العنوان + فلتر التاريخ) =================
         JPanel headerPanel = new JPanel(new BorderLayout(10, 10));
         headerPanel.setOpaque(false);
 
@@ -90,12 +88,11 @@ public class ReportsUi extends MenuUi {
         headerPanel.add(titleBox, BorderLayout.WEST);
         headerPanel.add(filterBox, BorderLayout.EAST);
 
-        // ================= 2. التبويبات + بطاقات الإحصائيات (KPIs) =================
         JPanel topContent = new JPanel(new BorderLayout(12, 12));
         topContent.setOpaque(false);
         topContent.add(headerPanel, BorderLayout.NORTH);
 
-        // شريط التبويبات
+ 
         JPanel tabsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         tabsPanel.setOpaque(false);
         btnSalesTab = createStyledButton("Sales Report", PRIMARY_NAVY, Color.WHITE);
@@ -106,7 +103,7 @@ public class ReportsUi extends MenuUi {
         tabsPanel.add(btnInventoryTab);
         tabsPanel.add(btnExpiryTab);
 
-        // بطاقات الـ KPI الثلاثة
+  
         JPanel kpiGrid = new JPanel(new GridLayout(1, 3, 15, 0));
         kpiGrid.setOpaque(false);
 
@@ -133,7 +130,6 @@ public class ReportsUi extends MenuUi {
         topContent.add(centerTop, BorderLayout.CENTER);
         add(topContent, BorderLayout.NORTH);
 
-        // ================= 3. جدول عرض التفاصيل =================
         JPanel tableCard = new JPanel(new BorderLayout(10, 10));
         tableCard.setBackground(CARD_BG);
         tableCard.setBorder(BorderFactory.createCompoundBorder(
@@ -171,7 +167,6 @@ public class ReportsUi extends MenuUi {
 
         add(tableCard, BorderLayout.CENTER);
 
-        // ================= 4. ربط الأحداث (Action Listeners) =================
         btnSalesTab.addActionListener(e -> {
             highlightActiveTab(btnSalesTab);
             loadSalesReport(parseFilterDate());
@@ -334,7 +329,6 @@ public class ReportsUi extends MenuUi {
         }
     }
 
-    // دالة main للتجربة المباشرة لشاشتك لوحدها قبل الدمج مع MainUi
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             JFrame frame = new JFrame("Pharmacy Management System - Reports Module Preview");
