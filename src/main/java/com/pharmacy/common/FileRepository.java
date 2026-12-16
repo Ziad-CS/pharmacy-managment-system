@@ -74,12 +74,13 @@ public class FileRepository implements Repository {
   @Override
   public String findById(String id){
     checkPath(path);
-    String record = "";
+    String record = null;
     try (Scanner sc = new Scanner(file)) {
       while (sc.hasNextLine()) {
         String currentRecord = sc.nextLine();
         if (currentRecord.split("\\|")[0].compareTo(id) == 0) {
           record = currentRecord;
+          break;
         }
       }
     }

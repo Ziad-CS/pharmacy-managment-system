@@ -1,0 +1,73 @@
+APOTHECA PHARMACY SUITE - asset credits
+=======================================
+
+Photographs
+-----------
+All photographs come from Wikimedia Commons and are used under the licence
+shown next to each one. Images were resized for the app; no other changes.
+
+assets/images/hero.jpg
+  Pharmacy shelves, Sao Paulo
+  Author: Wilfredo Rodriguez (Wilfredor)
+  Licence: CC0 1.0 (public domain dedication)
+  Source: https://commons.wikimedia.org/wiki/File:Generic_medicines_with_the_yellow_G_stripe_on_pharmacy_shelves,_S%C3%A3o_Paulo.jpg
+
+assets/images/tablets.jpg
+  Anterone (cyproterone acetate) tablets in blister packs
+  Author: BlankEclair
+  Licence: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:Anterone_(cyproterone_acetate)_tablets_in_Australia,_with_two_obverse_and_one_reverse_blister_packs.jpg
+
+assets/images/tablets-2.jpg
+  Doreta 75-650 mg tablets
+  Author: Tomino de WS
+  Licence: CC BY-SA 4.0
+  Source: https://commons.wikimedia.org/wiki/File:Doreta_75-650_mg_tbl.jpg
+
+assets/images/capsules.jpg
+  A course of green cefalexin pills
+  Author: Sage Ross
+  Licence: CC BY-SA 3.0
+  Source: https://commons.wikimedia.org/wiki/File:A_course_of_green_cefalexin_pills.jpg
+
+assets/images/capsules-2.jpg
+  Antibiotics
+  Author: Rob Brewer
+  Licence: CC BY-SA 2.0
+  Source: https://commons.wikimedia.org/wiki/File:Antibiotics.jpg
+
+assets/images/vitamins.jpg
+  B vitamin supplement tablets
+  Author: Ragesoss
+  Licence: CC BY-SA 3.0
+  Source: https://commons.wikimedia.org/wiki/File:B_vitamin_supplement_tablets.jpg
+
+assets/images/drops.jpg
+  Ciclosporin eye drops
+  Author: Bitjungle
+  Licence: CC BY-SA 3.0
+  Source: https://commons.wikimedia.org/wiki/File:Ciclosporin_eye_drops_(in_water).jpg
+
+assets/images/syrup.jpg
+  Cough medicine
+  Author: Mysid
+  Licence: public domain
+  Source: https://commons.wikimedia.org/wiki/File:Cough_medicine.jpg
+
+assets/images/cream.jpg
+  Plate from "An encyclopedia of plants" (herbal ointment page)
+  Author: Internet Archive Book Images
+  Licence: no known copyright restrictions
+  Source: https://commons.wikimedia.org/wiki/File:An_encyclopedia_of_plants;_-_comprising_the_specific_culture,_history,_application_in_the_arts,_and_every_other_desirable_particular_respecting_all_the_plants_indigenous,_cultivated_in,_or_introduced_(16485051290).jpg
+
+assets/images/inhaler.jpg
+  Asthma inhaler
+  Author: NIAID
+  Licence: CC BY 2.0
+  Source: https://commons.wikimedia.org/wiki/File:Asthma_Inhaler_(29172634251).jpg
+
+Typefaces
+---------
+assets/fonts/lora-*.ttf        Lora by Cyreal - SIL Open Font License 1.1
+assets/fonts/ws-*.ttf          Work Sans by Wei Huang - SIL Open Font License 1.1
+Downloaded from Google Fonts (https://fonts.google.com).

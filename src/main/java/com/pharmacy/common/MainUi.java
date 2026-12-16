@@ -3,7 +3,14 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package com.pharmacy.common;
-
+import com.pharmacy.inventory.InventoryUi;
+import com.pharmacy.medicine.MedicineUi;
+import com.pharmacy.reports.ReportsUi;
+import com.pharmacy.sales.SalesUi;
+import com.pharmacy.supplier.SupplierUi;
+import com.pharmacy.user.Role;
+import com.pharmacy.user.UserModel;
+import com.pharmacy.user.UserUi;
 /**
  *
  * @author ziad
@@ -17,6 +24,28 @@ public class MainUi extends javax.swing.JFrame {
    */
   public MainUi() {
     initComponents();
+    setSize(1100, 700);
+    setLocationRelativeTo(null);
+
+    UserModel user = Session.getCurrentUser();
+    lblUser.setText(user.getFullName());
+    lblRole.setText(user.getRole().toString());
+    lblStatus.setText("Signed in as " + user.getUsername());
+
+    buildTabs(user.getRole());
+  }
+
+  private void buildTabs(Role role) {
+      if (role == Role.ADMIN) {
+          tabs.addTab("Users", new UserUi());
+          tabs.addTab("Medicines", new MedicineUi());
+          tabs.addTab("Suppliers", new SupplierUi());
+          tabs.addTab("Reports", new ReportsUi());
+      } else if (role == Role.PHARMACIST) {
+          tabs.addTab("Sales", new SalesUi());
+      } else {
+          tabs.addTab("Inventory", new InventoryUi());
+      }
   }
 
   /**
@@ -28,21 +57,107 @@ public class MainUi extends javax.swing.JFrame {
   // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
   private void initComponents() {
 
+    pnlHeader = new javax.swing.JPanel();
+    lblTitle = new javax.swing.JLabel();
+    lblUser = new javax.swing.JLabel();
+    lblRole = new javax.swing.JLabel();
+    btnLogout = new javax.swing.JButton();
+    pnlStatus = new javax.swing.JPanel();
+    lblStatus = new javax.swing.JLabel();
+    tabs = new javax.swing.JTabbedPane();
+
     setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
-    javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
-    getContentPane().setLayout(layout);
-    layout.setHorizontalGroup(
-      layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-      .addGap(0, 400, Short.MAX_VALUE)
+    pnlHeader.setBackground(new java.awt.Color(0, 121, 107));
+    pnlHeader.setPreferredSize(new java.awt.Dimension(400, 70));
+
+    lblTitle.setFont(new java.awt.Font("Helvetica Neue", 1, 24)); // NOI18N
+    lblTitle.setForeground(new java.awt.Color(255, 255, 255));
+    lblTitle.setText("Pharmacy Management System");
+
+    lblUser.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+    lblUser.setForeground(new java.awt.Color(255, 255, 255));
+    lblUser.setText("User");
+
+    lblRole.setFont(new java.awt.Font("Helvetica Neue", 0, 12)); // NOI18N
+    lblRole.setForeground(new java.awt.Color(178, 223, 219));
+    lblRole.setText("Role");
+
+    btnLogout.setFont(new java.awt.Font("Helvetica Neue", 1, 14)); // NOI18N
+    btnLogout.setForeground(new java.awt.Color(0, 121, 107));
+    btnLogout.setText("Logout");
+    btnLogout.addActionListener(this::btnLogoutActionPerformed);
+
+    javax.swing.GroupLayout pnlHeaderLayout = new javax.swing.GroupLayout(pnlHeader);
+    pnlHeader.setLayout(pnlHeaderLayout);
+    pnlHeaderLayout.setHorizontalGroup(
+      pnlHeaderLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+      .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, pnlHeaderLayout.createSequentialGroup()
+        .addContainerGap()
+        .addComponent(lblTitle)
+        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 315, Short.MAX_VALUE)
+        .addGroup(pnlHeaderLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+          .addGroup(pnlHeaderLayout.createSequentialGroup()
+            .addComponent(lblUser)
+            .addGap(76, 76, 76)
+            .addComponent(btnLogout))
+          .addComponent(lblRole)))
     );
-    layout.setVerticalGroup(
-      layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-      .addGap(0, 300, Short.MAX_VALUE)
+    pnlHeaderLayout.setVerticalGroup(
+      pnlHeaderLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+      .addGroup(pnlHeaderLayout.createSequentialGroup()
+        .addContainerGap()
+        .addGroup(pnlHeaderLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+          .addComponent(lblTitle)
+          .addGroup(pnlHeaderLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+            .addComponent(btnLogout)
+            .addComponent(lblUser)))
+        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+        .addComponent(lblRole)
+        .addContainerGap(13, Short.MAX_VALUE))
     );
+
+    getContentPane().add(pnlHeader, java.awt.BorderLayout.PAGE_START);
+
+    pnlStatus.setBackground(new java.awt.Color(238, 242, 241));
+    pnlStatus.setBorder(javax.swing.BorderFactory.createEmptyBorder(5, 15, 5, 15));
+    pnlStatus.setPreferredSize(new java.awt.Dimension(400, 30));
+
+    lblStatus.setFont(new java.awt.Font("Helvetica Neue", 0, 12)); // NOI18N
+    lblStatus.setForeground(new java.awt.Color(84, 110, 122));
+    lblStatus.setText("Status");
+
+    javax.swing.GroupLayout pnlStatusLayout = new javax.swing.GroupLayout(pnlStatus);
+    pnlStatus.setLayout(pnlStatusLayout);
+    pnlStatusLayout.setHorizontalGroup(
+      pnlStatusLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+      .addGroup(pnlStatusLayout.createSequentialGroup()
+        .addContainerGap()
+        .addComponent(lblStatus)
+        .addContainerGap(800, Short.MAX_VALUE))
+    );
+    pnlStatusLayout.setVerticalGroup(
+      pnlStatusLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+      .addGroup(pnlStatusLayout.createSequentialGroup()
+        .addComponent(lblStatus)
+        .addGap(0, 5, Short.MAX_VALUE))
+    );
+
+    getContentPane().add(pnlStatus, java.awt.BorderLayout.PAGE_END);
+
+    tabs.setBackground(new java.awt.Color(241, 242, 224));
+    tabs.setForeground(new java.awt.Color(64, 77, 0));
+    tabs.setFont(new java.awt.Font("Helvetica Neue", 1, 18)); // NOI18N
+    getContentPane().add(tabs, java.awt.BorderLayout.CENTER);
 
     pack();
   }// </editor-fold>//GEN-END:initComponents
+
+  private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogoutActionPerformed
+    Session.logout();
+    new LoginUi().setVisible(true);
+    this.dispose();
+  }//GEN-LAST:event_btnLogoutActionPerformed
 
   /**
    * @param args the command line arguments
@@ -70,5 +185,13 @@ public class MainUi extends javax.swing.JFrame {
   }
 
   // Variables declaration - do not modify//GEN-BEGIN:variables
+  private javax.swing.JButton btnLogout;
+  private javax.swing.JLabel lblRole;
+  private javax.swing.JLabel lblStatus;
+  private javax.swing.JLabel lblTitle;
+  private javax.swing.JLabel lblUser;
+  private javax.swing.JPanel pnlHeader;
+  private javax.swing.JPanel pnlStatus;
+  private javax.swing.JTabbedPane tabs;
   // End of variables declaration//GEN-END:variables
 }
