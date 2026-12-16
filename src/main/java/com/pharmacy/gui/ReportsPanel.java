@@ -13,20 +13,24 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
-import model.Medicine;
-import model.Sale;
-import model.User;
-import service.Services;
+import com.pharmacy.medicine.MedicineModel;
+import com.pharmacy.reports.ReportsService;
+import com.pharmacy.sales.SalesModel;
+import com.pharmacy.sales.SalesService;
 
 public class ReportsPanel extends JPanel implements Screen {
 
     private final MainFrame frame;
-    private final User actor;
+    private final ReportsService reportsService = new ReportsService();
+    private final SalesService salesService = new SalesService();
     private final UiKit.Field dateField = new UiKit.Field("yyyy-mm-dd");
     private final JPanel views = new JPanel(new CardLayout());
     private final UiKit.Segmented tabs = new UiKit.Segmented(
@@ -48,7 +52,6 @@ public class ReportsPanel extends JPanel implements Screen {
 
     public ReportsPanel(MainFrame frame) {
         this.frame = frame;
-        this.actor = frame.getUser();
         dateField.setText(LocalDate.now().toString());
         dateField.setPreferredSize(new Dimension(150, 38));
         setOpaque(false);
@@ -189,11 +192,11 @@ public class ReportsPanel extends JPanel implements Screen {
 
         JPanel side = new JPanel();
         side.setOpaque(false);
-        side.setLayout(new javax.swing.BoxLayout(side, javax.swing.BoxLayout.Y_AXIS));
+        side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
         side.setPreferredSize(new Dimension(260, 100));
         side.setBorder(new EmptyBorder(0, 16, 0, 0));
         detail.setOpaque(false);
-        detail.setLayout(new javax.swing.BoxLayout(detail, javax.swing.BoxLayout.Y_AXIS));
+        detail.setLayout(new BoxLayout(detail, BoxLayout.Y_AXIS));
         side.add(detail);
         card.add(side, BorderLayout.EAST);
         return card;
@@ -256,57 +259,61 @@ public class ReportsPanel extends JPanel implements Screen {
     }
 
     private void refreshAll() {
-        LocalDate date = chosenDate();
-        List<Sale> sales = Services.REPORTS.salesOn(actor, date);
-        double total = 0;
-        int units = 0;
-        salesModel.setRowCount(0);
-        for (Sale sale : sales) {
-            total += sale.getTotal();
-            units += sale.getItemCount();
-            salesModel.addRow(new Object[]{
-                sale.getId(),
-                sale.getTimestamp().format(DateTimeFormatter.ofPattern("HH:mm")),
-                sale.getCashier(),
-                sale.getCustomerName(),
-                String.valueOf(sale.getItemCount()),
-                "EGP " + Theme.money(sale.getTotal())
-            });
-        }
-        totalValue.setText("EGP " + Theme.money(total));
-        receiptsValue.setText(String.valueOf(sales.size()));
-        unitsValue.setText(String.valueOf(units));
+        try {
+            LocalDate date = chosenDate();
+            List<SalesModel> sales = reportsService.salesOn(date);
+            double total = 0;
+            int units = 0;
+            salesModel.setRowCount(0);
+            for (SalesModel sale : sales) {
+                total += sale.getTotal();
+                units += sale.getItemCount();
+                salesModel.addRow(new Object[]{
+                    sale.getId(),
+                    sale.getTimestamp().format(DateTimeFormatter.ofPattern("HH:mm")),
+                    sale.getCashier(),
+                    sale.getCustomerName(),
+                    String.valueOf(sale.getItemCount()),
+                    "EGP " + Theme.money(sale.getTotal())
+                });
+            }
+            totalValue.setText("EGP " + Theme.money(total));
+            receiptsValue.setText(String.valueOf(sales.size()));
+            unitsValue.setText(String.valueOf(units));
 
-        List<Double> values = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
-        java.util.Map<LocalDate, Double> totals = Services.REPORTS.totalsForLastDays(actor, 7);
-        for (int i = 6; i >= 0; i--) {
-            LocalDate day = LocalDate.now().minusDays(i);
-            values.add(totals.getOrDefault(day, 0.0));
-            labels.add(day.format(DateTimeFormatter.ofPattern("EEE")));
-        }
-        bars.setData(values, labels);
+            List<Double> values = new ArrayList<>();
+            List<String> labels = new ArrayList<>();
+            Map<LocalDate, Double> totals = reportsService.totalsForLastDays(7);
+            for (int i = 6; i >= 0; i--) {
+                LocalDate day = LocalDate.now().minusDays(i);
+                values.add(totals.getOrDefault(day, 0.0));
+                labels.add(day.format(DateTimeFormatter.ofPattern("EEE")));
+            }
+            bars.setData(values, labels);
 
-        stockModel.setRowCount(0);
-        List<Medicine> medicines = Services.REPORTS.stockReport(actor);
-        for (Medicine medicine : medicines) {
-            stockModel.addRow(new Object[]{
-                Images.forCategory(medicine.getCategory()),
-                medicine.getName(),
-                String.valueOf(medicine.getQuantity()),
-                String.valueOf(medicine.getReorderLevel()),
-                "EGP " + Theme.money(medicine.getPrice() * medicine.getQuantity()),
-                Theme.date(medicine.getExpiryDate()),
-                statusOf(medicine)
-            });
+            stockModel.setRowCount(0);
+            List<MedicineModel> medicines = reportsService.stockReport();
+            for (MedicineModel medicine : medicines) {
+                stockModel.addRow(new Object[]{
+                    Images.forCategory(medicine.getCategory()),
+                    medicine.getName(),
+                    String.valueOf(medicine.getQuantity()),
+                    String.valueOf(medicine.getReorderLevel()),
+                    "EGP " + Theme.money(medicine.getPrice() * medicine.getQuantity()),
+                    Theme.date(medicine.getExpiryDate()),
+                    statusOf(medicine)
+                });
+            }
+            stockValue.setText("EGP " + Theme.money(reportsService.stockValue()));
+            lowValue.setText(String.valueOf(reportsService.lowStock().size()));
+            expiryValue.setText(String.valueOf(reportsService.expiryRisk(90).size()));
+            showDetail();
+        } catch (SecurityException e) {
+            frame.flash(e.getMessage(), true);
         }
-        stockValue.setText("EGP " + Theme.money(Services.REPORTS.stockValue(actor)));
-        lowValue.setText(String.valueOf(Services.REPORTS.lowStock(actor).size()));
-        expiryValue.setText(String.valueOf(Services.REPORTS.expiryRisk(actor, 90).size()));
-        showDetail();
     }
 
-    private UiKit.Badge statusOf(Medicine medicine) {
+    private UiKit.Badge statusOf(MedicineModel medicine) {
         if (medicine.isExpired()) {
             return UiKit.badge("Expired", Theme.TERRACOTTA, Theme.TERRACOTTA_TINT);
         }
@@ -326,7 +333,7 @@ public class ReportsPanel extends JPanel implements Screen {
             detail.add(Widgets.muted("Select a transaction to see its items."));
         } else {
             String id = (String) salesModel.getValueAt(row, 0);
-            Sale sale = Services.SALES.byId(actor, id);
+            SalesModel sale = salesService.findById(id);
             if (sale != null) {
                 JLabel eyebrow = UiKit.eyebrow("Transaction");
                 eyebrow.setAlignmentX(LEFT_ALIGNMENT);
@@ -335,17 +342,17 @@ public class ReportsPanel extends JPanel implements Screen {
                 invoice.setForeground(Theme.INK);
                 invoice.setAlignmentX(LEFT_ALIGNMENT);
                 detail.add(eyebrow);
-                detail.add(javax.swing.Box.createRigidArea(new Dimension(0, 6)));
+                detail.add(Box.createRigidArea(new Dimension(0, 6)));
                 detail.add(invoice);
-                detail.add(javax.swing.Box.createRigidArea(new Dimension(0, 10)));
-                for (model.SaleItem item : sale.getItems()) {
+                detail.add(Box.createRigidArea(new Dimension(0, 10)));
+                for (SalesModel.SaleItem item : sale.getItems()) {
                     JLabel line = new JLabel(item.getQuantity() + " x " + item.getMedicineName());
                     line.setFont(Theme.body(11.4f));
                     line.setForeground(Theme.INK_SOFT);
                     line.setAlignmentX(LEFT_ALIGNMENT);
                     detail.add(line);
                 }
-                detail.add(javax.swing.Box.createRigidArea(new Dimension(0, 10)));
+                detail.add(Box.createRigidArea(new Dimension(0, 10)));
                 JLabel total = new JLabel("EGP " + Theme.money(sale.getTotal()));
                 total.setFont(Theme.displaySemi(16));
                 total.setForeground(Theme.PINE);

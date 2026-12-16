@@ -1,20 +1,22 @@
 package com.pharmacy.gui;
 
-import model.Supplier;
-import service.ServiceException;
-import service.Services;
+import com.pharmacy.common.Session;
+import com.pharmacy.supplier.SupplierModel;
+import com.pharmacy.supplier.SupplierService;
+import com.pharmacy.user.Role;
 
 public class SupplierDialog extends FormDialog {
 
     private final MainFrame frame;
-    private final Supplier editing;
+    private final SupplierModel editing;
+    private final SupplierService supplierService = new SupplierService();
     private final UiKit.Field name = new UiKit.Field("e.g. Nile Pharma Distribution");
     private final UiKit.Field contact = new UiKit.Field("e.g. Yasmine Fouad");
     private final UiKit.Field phone = new UiKit.Field("e.g. 0100 234 8871");
     private final UiKit.Field email = new UiKit.Field("e.g. orders@nilepharma.com.eg");
     private final UiKit.Field address = new UiKit.Field("Street, district, city");
 
-    public SupplierDialog(MainFrame frame, Supplier editing) {
+    public SupplierDialog(MainFrame frame, SupplierModel editing) {
         super(frame, "Suppliers",
                 editing == null ? "Add a supplier" : "Edit this supplier",
                 editing == null ? "Record who delivers which medicines to the pharmacy."
@@ -40,16 +42,35 @@ public class SupplierDialog extends FormDialog {
 
     private void save() {
         try {
+            Session.requireRole(Role.ADMIN);
+            String nameVal = name.getText().trim();
+            String contactVal = contact.getText().trim();
+            String phoneVal = phone.getText().trim();
+            String emailVal = email.getText().trim();
+            String addressVal = address.getText().trim();
+
+            if (nameVal.isEmpty() || phoneVal.isEmpty()) {
+                showError("Supplier name and phone are required.");
+                return;
+            }
+
+            boolean ok;
             if (editing == null) {
-                Services.SUPPLIERS.create(frame.getUser(), name.getText(), contact.getText(),
-                        phone.getText(), email.getText(), address.getText());
+                ok = supplierService.add(new SupplierModel("", nameVal, contactVal, phoneVal, emailVal, addressVal));
+                if (!ok) {
+                    showError("Supplier already exists or invalid characters used.");
+                    return;
+                }
             } else {
-                Services.SUPPLIERS.update(frame.getUser(), editing, name.getText(), contact.getText(),
-                        phone.getText(), email.getText(), address.getText());
+                ok = supplierService.update(new SupplierModel(editing.getId(), nameVal, contactVal, phoneVal, emailVal, addressVal));
+                if (!ok) {
+                    showError("Could not update supplier. Name may already exist.");
+                    return;
+                }
             }
             frame.flash(editing == null ? "Supplier added" : "Supplier updated", false);
             dispose();
-        } catch (ServiceException e) {
+        } catch (SecurityException e) {
             showError(e.getMessage());
         }
     }

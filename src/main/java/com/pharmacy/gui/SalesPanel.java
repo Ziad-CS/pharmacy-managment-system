@@ -1,7 +1,6 @@
 package com.pharmacy.gui;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -23,17 +22,16 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
-import model.Medicine;
-import model.Sale;
-import model.SaleItem;
-import model.User;
-import service.ServiceException;
-import service.Services;
+import com.pharmacy.medicine.MedicineModel;
+import com.pharmacy.medicine.MedicineService;
+import com.pharmacy.sales.SalesModel;
+import com.pharmacy.sales.SalesService;
 
 public class SalesPanel extends JPanel implements Screen {
 
     private final MainFrame frame;
-    private final User actor;
+    private final MedicineService medicineService = new MedicineService();
+    private final SalesService salesService = new SalesService();
     private final UiKit.TableModel model = new UiKit.TableModel("", "Medicine", "Code", "Price", "Stock");
     private final JTable table = new JTable(model);
     private final UiKit.SearchField search = new UiKit.SearchField("Search by name or code");
@@ -42,11 +40,10 @@ public class SalesPanel extends JPanel implements Screen {
     private final JPanel basket = new JPanel();
     private final JLabel totalValue = new JLabel("EGP 0.00");
     private final JLabel itemsValue = new JLabel("0 items");
-    private final List<SaleItem> cart = new ArrayList<>();
+    private final List<SalesModel.SaleItem> cart = new ArrayList<>();
 
     public SalesPanel(MainFrame frame) {
         this.frame = frame;
-        this.actor = frame.getUser();
         setOpaque(false);
         setLayout(new BorderLayout());
         build();
@@ -199,10 +196,9 @@ public class SalesPanel extends JPanel implements Screen {
 
     private void reloadCatalogue() {
         model.setRowCount(0);
-        List<Medicine> medicines = Services.MEDICINES.search(actor, search.getText());
-        for (Medicine medicine : medicines) {
+        List<MedicineModel> medicines = medicineService.search(search.getText());
+        for (MedicineModel medicine : medicines) {
             String stock;
-            Color color;
             if (medicine.isOutOfStock()) {
                 stock = "Out of stock";
             } else if (medicine.isLowStock()) {
@@ -234,7 +230,7 @@ public class SalesPanel extends JPanel implements Screen {
             return;
         }
         String code = (String) model.getValueAt(row, 2);
-        Medicine medicine = Services.MEDICINES.byCode(code);
+        MedicineModel medicine = medicineService.findByCode(code);
         if (medicine == null) {
             return;
         }
@@ -242,8 +238,8 @@ public class SalesPanel extends JPanel implements Screen {
             frame.flash(medicine.getName() + " is expired and cannot be sold", true);
             return;
         }
-        SaleItem existing = null;
-        for (SaleItem item : cart) {
+        SalesModel.SaleItem existing = null;
+        for (SalesModel.SaleItem item : cart) {
             if (item.getMedicineId().equals(medicine.getId())) {
                 existing = item;
             }
@@ -254,15 +250,15 @@ public class SalesPanel extends JPanel implements Screen {
             return;
         }
         if (existing == null) {
-            cart.add(new SaleItem(medicine.getId(), medicine.getName(), medicine.getPrice(), 1));
+            cart.add(new SalesModel.SaleItem(medicine.getId(), medicine.getName(), medicine.getPrice(), 1));
         } else {
             existing.setQuantity(existing.getQuantity() + 1);
         }
         refreshBasket();
     }
 
-    private void changeQuantity(SaleItem item, int delta) {
-        Medicine medicine = Services.MEDICINES.byId(item.getMedicineId());
+    private void changeQuantity(SalesModel.SaleItem item, int delta) {
+        MedicineModel medicine = medicineService.findById(item.getMedicineId());
         int stock = medicine == null ? 0 : medicine.getQuantity();
         int next = item.getQuantity() + delta;
         if (next <= 0) {
@@ -291,14 +287,14 @@ public class SalesPanel extends JPanel implements Screen {
             hint2.setAlignmentX(LEFT_ALIGNMENT);
             basket.add(hint2);
         } else {
-            for (SaleItem item : new ArrayList<>(cart)) {
+            for (SalesModel.SaleItem item : new ArrayList<>(cart)) {
                 basket.add(basketRow(item));
                 basket.add(Box.createRigidArea(new Dimension(0, 6)));
             }
         }
         int units = 0;
         double total = 0;
-        for (SaleItem item : cart) {
+        for (SalesModel.SaleItem item : cart) {
             units += item.getQuantity();
             total += item.getLineTotal();
         }
@@ -308,7 +304,7 @@ public class SalesPanel extends JPanel implements Screen {
         basket.repaint();
     }
 
-    private JPanel basketRow(SaleItem item) {
+    private JPanel basketRow(SalesModel.SaleItem item) {
         JPanel row = new JPanel(new BorderLayout(10, 0));
         row.setOpaque(false);
         row.setAlignmentX(LEFT_ALIGNMENT);
@@ -318,7 +314,7 @@ public class SalesPanel extends JPanel implements Screen {
         JLabel thumb = new JLabel() {
             @Override
             protected void paintComponent(Graphics g) {
-                Medicine medicine = Services.MEDICINES.byId(item.getMedicineId());
+                MedicineModel medicine = medicineService.findById(item.getMedicineId());
                 java.awt.image.BufferedImage image = Images.thumb(
                         Images.forCategory(medicine == null ? "Other" : medicine.getCategory()), 36, 9);
                 if (image != null) {
@@ -380,14 +376,14 @@ public class SalesPanel extends JPanel implements Screen {
             return;
         }
         try {
-            Sale sale = Services.SALES.createSale(actor, customer.getText(), new ArrayList<>(cart));
+            SalesModel sale = salesService.createSale(customer.getText(), new ArrayList<>(cart));
             cart.clear();
             customer.setText("");
             refreshBasket();
             reloadCatalogue();
             frame.flash("Sale " + sale.getId() + " completed", false);
-            new ReceiptDialog(frame, Services.SALES.receipt(sale), sale.getId()).setVisible(true);
-        } catch (ServiceException e) {
+            new ReceiptDialog(frame, salesService.receipt(sale), sale.getId()).setVisible(true);
+        } catch (SecurityException | IllegalArgumentException | IllegalStateException e) {
             frame.flash(e.getMessage(), true);
         }
     }

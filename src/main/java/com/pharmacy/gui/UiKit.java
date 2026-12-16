@@ -614,7 +614,7 @@ public final class UiKit {
         table.setFillsViewportHeight(true);
         table.setFocusable(false);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         table.setBorder(null);
         JTableHeader header = table.getTableHeader();
         header.setDefaultRenderer(new HeaderRenderer());

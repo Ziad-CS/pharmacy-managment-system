@@ -10,30 +10,32 @@ import java.util.List;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
-import model.Medicine;
-import model.Supplier;
-import model.User;
-import service.ServiceException;
-import service.Services;
+import com.pharmacy.common.Session;
+import com.pharmacy.medicine.MedicineModel;
+import com.pharmacy.medicine.MedicineService;
+import com.pharmacy.supplier.SupplierModel;
+import com.pharmacy.supplier.SupplierService;
+import com.pharmacy.user.Role;
 
 public class SuppliersPanel extends JPanel implements Screen {
 
     private final MainFrame frame;
-    private final User actor;
+    private final SupplierService supplierService = new SupplierService();
+    private final MedicineService medicineService = new MedicineService();
     private final UiKit.TableModel model = new UiKit.TableModel("Supplier", "Contact", "Phone", "Medicines");
     private final JTable table = new JTable(model);
     private final UiKit.SearchField search = new UiKit.SearchField("Search suppliers");
     private final JPanel detail = new JPanel();
-    private Supplier current;
+    private SupplierModel current;
 
     public SuppliersPanel(MainFrame frame) {
         this.frame = frame;
-        this.actor = frame.getUser();
         setOpaque(false);
         setLayout(new BorderLayout());
         build();
@@ -113,13 +115,13 @@ public class SuppliersPanel extends JPanel implements Screen {
 
     private void reload() {
         model.setRowCount(0);
-        List<Supplier> suppliers = Services.SUPPLIERS.search(actor, search.getText());
-        for (Supplier supplier : suppliers) {
+        List<SupplierModel> suppliers = supplierService.search(search.getText());
+        for (SupplierModel supplier : suppliers) {
             model.addRow(new Object[]{
                 supplier.getName(),
                 supplier.getContactPerson(),
                 supplier.getPhone(),
-                Services.SUPPLIERS.medicinesSupplied(supplier.getId()).size() + " items"
+                medicineService.findBySupplier(supplier.getId()).size() + " items"
             });
         }
         if (!suppliers.isEmpty()) {
@@ -137,7 +139,7 @@ public class SuppliersPanel extends JPanel implements Screen {
         int row = table.getSelectedRow();
         if (row >= 0) {
             String name = (String) model.getValueAt(row, 0);
-            for (Supplier supplier : Services.SUPPLIERS.list(actor)) {
+            for (SupplierModel supplier : supplierService.getAll()) {
                 if (supplier.getName().equals(name)) {
                     current = supplier;
                 }
@@ -151,7 +153,7 @@ public class SuppliersPanel extends JPanel implements Screen {
             detail.repaint();
             return;
         }
-        Supplier supplier = current;
+        SupplierModel supplier = current;
         JLabel eyebrow = UiKit.eyebrow("Supplier card");
         eyebrow.setAlignmentX(LEFT_ALIGNMENT);
         JLabel title = new JLabel(supplier.getName());
@@ -182,11 +184,11 @@ public class SuppliersPanel extends JPanel implements Screen {
         supplied.setAlignmentX(LEFT_ALIGNMENT);
         detail.add(supplied);
         detail.add(Box.createRigidArea(new Dimension(0, 8)));
-        List<Medicine> medicines = Services.SUPPLIERS.medicinesSupplied(supplier.getId());
+        List<MedicineModel> medicines = medicineService.findBySupplier(supplier.getId());
         if (medicines.isEmpty()) {
             detail.add(Widgets.muted("No medicines linked to this supplier yet."));
         }
-        for (Medicine medicine : medicines) {
+        for (MedicineModel medicine : medicines) {
             detail.add(medicineRow(medicine));
         }
         detail.add(Box.createRigidArea(new Dimension(0, 16)));
@@ -226,7 +228,7 @@ public class SuppliersPanel extends JPanel implements Screen {
         return row;
     }
 
-    private JPanel medicineRow(Medicine medicine) {
+    private JPanel medicineRow(MedicineModel medicine) {
         JPanel row = new JPanel(new BorderLayout(10, 0));
         row.setOpaque(false);
         row.setAlignmentX(LEFT_ALIGNMENT);
@@ -259,19 +261,24 @@ public class SuppliersPanel extends JPanel implements Screen {
         return row;
     }
 
-    private void delete(Supplier supplier) {
-        int answer = javax.swing.JOptionPane.showConfirmDialog(frame,
+    private void delete(SupplierModel supplier) {
+        int answer = JOptionPane.showConfirmDialog(frame,
                 "Delete " + supplier.getName() + "?", "Delete supplier",
-                javax.swing.JOptionPane.YES_NO_OPTION);
-        if (answer != javax.swing.JOptionPane.YES_OPTION) {
+                JOptionPane.YES_NO_OPTION);
+        if (answer != JOptionPane.YES_OPTION) {
             return;
         }
         try {
-            Services.SUPPLIERS.delete(actor, supplier);
-            frame.flash("Supplier deleted", false);
-            current = null;
-            reload();
-        } catch (ServiceException e) {
+            Session.requireRole(Role.ADMIN);
+            boolean deleted = supplierService.delete(supplier.getId());
+            if (deleted) {
+                frame.flash("Supplier deleted", false);
+                current = null;
+                reload();
+            } else {
+                frame.flash("Could not delete supplier", true);
+            }
+        } catch (SecurityException e) {
             frame.flash(e.getMessage(), true);
         }
     }
