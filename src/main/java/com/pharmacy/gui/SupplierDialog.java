@@ -1,3 +1,4 @@
+
 package com.pharmacy.gui;
 
 import com.pharmacy.common.Session;
@@ -19,27 +20,47 @@ public class SupplierDialog extends FormDialog {
     public SupplierDialog(MainFrame frame, SupplierModel editing) {
         super(frame, "Suppliers",
                 editing == null ? "Add a supplier" : "Edit this supplier",
-                editing == null ? "Record who delivers which medicines to the pharmacy."
-                        : "Contact details appear on the supplier card.",
-                480);
+                editing == null
+                        ? "Record supplier contact details and supplied medicine codes."
+                        : "Update the supplier's contact details and medicine codes.",
+                500);
+
         this.frame = frame;
         this.editing = editing;
+        this.supplierService = supplierService;
+
+        // Fill fields when editing an existing supplier
         if (editing != null) {
-            name.setText(editing.getName());
+
+            name.setText(editing.getSupplierName());
             contact.setText(editing.getContactPerson());
-            phone.setText(editing.getPhone());
+            phone.setText(editing.getPhoneNumber());
             email.setText(editing.getEmail());
             address.setText(editing.getAddress());
+
+            medicineCodes.setText(
+                    String.join(", ", editing.getSuppliedMedicineCodes())
+            );
         }
+
+        // Add fields to the form
         addRow("Supplier name", name);
         addPair("Contact person", contact, "Phone", phone);
         addRow("Email", email);
         addRow("Address", address);
-        setSaveText(editing == null ? "Add supplier" : "Save changes");
+        addRow("Medicine codes (comma-separated)", medicineCodes);
+
+        setSaveText(
+                editing == null ? "Add supplier" : "Save changes"
+        );
+
         setOnSave(this::save);
+
         finish();
     }
 
+
+    // Save supplier
     private void save() {
         try {
             Session.requireRole(Role.ADMIN);
@@ -73,5 +94,7 @@ public class SupplierDialog extends FormDialog {
         } catch (SecurityException e) {
             showError(e.getMessage());
         }
+
+        return codes;
     }
 }

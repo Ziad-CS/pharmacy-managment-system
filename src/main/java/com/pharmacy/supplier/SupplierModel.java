@@ -1,4 +1,8 @@
+
 package com.pharmacy.supplier;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class SupplierModel {
 
